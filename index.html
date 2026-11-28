@@ -55,6 +55,16 @@ button:disabled{opacity:.5;cursor:default}
 .it .nm{font-weight:600;min-width:130px}.it .sm{flex:1 1 220px;color:var(--dim);font-size:13px}
 .it .act{display:flex;gap:6px;flex-wrap:wrap}
 .it .act button{padding:5px 9px;font-size:13px}
+header .inst{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+header .inst button{background:var(--panel2);border:none;color:var(--txt);padding:7px 14px;cursor:pointer;font:inherit;font-size:14px}
+header .inst button.on{background:var(--acc2);color:#111;font-weight:700}
+details.grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+details.grp>summary{cursor:pointer;font-weight:700;font-size:15px;padding:4px 2px}
+details.grp>summary .n{color:var(--dim);font-weight:400;font-size:13px}
+details.band{margin:6px 0 6px 6px;border-left:3px solid var(--acc);padding-left:8px}
+details.band>summary{cursor:pointer;color:var(--acc);font-weight:600;padding:3px 0}
+.grp .lib{margin-top:6px}
+#noKey{display:none}
 footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 #errbar{display:none;position:fixed;bottom:12px;right:12px;background:#3a1515;border:1px solid #6b2525;border-radius:10px;padding:10px 12px;z-index:20;max-width:340px;font-size:13px}
 #errbar.on{display:block}
@@ -67,7 +77,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 <body>
 <header>
   <h1>Pocket<b>Head</b></h1>
-  <span class="dim">presets por texto para Sonicake Pocket Master</span>
+  <div class="inst" id="instTabs"><button data-i="guitarra">Guitarra</button><button data-i="bajo">Bajo</button></div>
   <nav>
     <button data-v="crear" class="on">Crear</button>
     <button data-v="editor">Editor</button>
@@ -79,8 +89,10 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 
 <!-- CREAR -->
 <section class="view on" id="v-crear">
+  <div class="card msg info" id="noKey">Aún no hay clave de Gemini en esta app. Si ya la tenías en otra versión o en otro dispositivo, carga tu copia de ajustes:
+    <div class="btns"><label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Cargar copia de ajustes…<input type="file" class="fCfgImp" accept=".json" hidden></label><button class="b" id="goCfg">Ir a Ajustes</button></div></div>
   <div class="card">
-    <h2>¿Qué sonido quieres?</h2>
+    <h2 id="askTitle">¿Qué sonido quieres?</h2>
     <textarea id="prompt" placeholder="Ej.: Jack White con fuzz, bajando la guitarra a Do · Sonic Youth ruidoso con delay · limpio lo-fi para samplear en un beat"></textarea>
     <label><input type="checkbox" id="modCur" style="width:auto"> Modificar el preset que está en el editor (en vez de crear uno nuevo)</label>
     <div class="btns">
@@ -90,11 +102,11 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <div id="genMsg"></div>
   </div>
   <div class="card">
-    <h2>Afinación de tu guitarra</h2>
+    <h2 id="tuneTitle">Afinación de tu guitarra</h2>
     <div class="row">
       <div><label>Afinación predefinida</label><select id="tunePreset"></select></div>
     </div>
-    <label>Cuerda a cuerda (de 6.ª a 1.ª)</label>
+    <label id="tuneStrLbl">Cuerda a cuerda (de 6.ª a 1.ª)</label>
     <div class="strings" id="tuneStrings"></div>
     <p class="dim">Se guarda en este navegador. La IA y la calculadora parten siempre de esta afinación.</p>
   </div>
@@ -117,6 +129,12 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
       <div style="flex:0 1 200px"><label>Transponer (semitonos, usa FX2)</label>
         <select id="pShift"></select></div>
     </div>
+    <div class="row">
+      <div style="flex:0 1 150px"><label>Instrumento</label><select id="pInst"><option value="guitarra">Guitarra</option><option value="bajo">Bajo</option></select></div>
+      <div><label>Estilo</label><input type="text" id="pEstilo" list="dlEstilos" placeholder="p. ej. Stoner, Garage rock, Funk"></div>
+      <div><label>Banda o artista de referencia</label><input type="text" id="pBanda" list="dlBandas" placeholder="opcional"></div>
+    </div>
+    <datalist id="dlEstilos"></datalist><datalist id="dlBandas"></datalist>
     <div id="pNote"></div>
     <label>Cadena de efectos (orden de la señal)</label>
     <div class="chain" id="chain"></div>
@@ -138,8 +156,9 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
       <div><label>Buscar</label><input type="text" id="q" placeholder="nombre, efecto, petición…"></div>
     </div>
     <div class="btns">
-      <button class="b" id="btnExp">Exportar biblioteca (.json)</button>
-      <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Importar biblioteca o .prst…<input type="file" id="fImp" accept=".json,.prst" multiple hidden></label>
+      <button class="b" id="btnClassify">Clasificar con IA los presets sin estilo</button>
+      <button class="b" id="btnExp">Copia completa (.json)</button>
+      <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Importar copia o .prst…<input type="file" id="fImp" accept=".json,.prst" multiple hidden></label>
     </div>
     <div id="libMsg"></div>
   </div>
@@ -160,6 +179,13 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <p class="dim" id="safariWarn" style="display:none;color:#ffb36b">Estás usando Safari: para conectar con Gemini abriendo la app como archivo, usa mejor Google Chrome.</p>
     <div class="btns"><button class="b p" id="btnSaveCfg">Guardar ajustes</button><button class="b" id="btnTest">Probar conexión</button></div>
     <div id="cfgMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Copia de tus ajustes (para no volver a poner la clave)</h2>
+    <p class="dim">En la web y en las apps instaladas (Windows, Mac, Android, o instalada desde el navegador) la clave se queda guardada aunque PocketHead se actualice. Solo se pierde si la abres en otro navegador, en otro dispositivo o desde un archivo .html nuevo. Para esos casos guarda aquí una copia (clave, modelo, afinaciones y nombres de altavoces) y cárgala donde haga falta. Guárdala en un sitio privado: lleva tu clave.</p>
+    <div class="btns"><button class="b p" id="btnCfgExp">Guardar copia de ajustes (.json)</button>
+      <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Cargar copia de ajustes…<input type="file" class="fCfgImp" accept=".json" hidden></label></div>
+    <div id="cfgBkMsg"></div>
   </div>
   <div class="card">
     <h2>Altavoces (CAB)</h2>
@@ -186,7 +212,7 @@ const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0
 </script>
 <script>
 'use strict';
-const VERSION='v1.4';
+const VERSION='v1.5';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -316,42 +342,67 @@ function parsePrst(buf){
   return {name,volume:vol,chain:order.map(i=>MODULES[i]),modules,shift};
 }
 
-/* ===================== Afinaciones ===================== */
+/* ===================== Instrumento y afinaciones ===================== */
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const nn=m=>NOTES[m%12]+(Math.floor(m/12)-1);
-const TUNINGS={
+const TUNINGS_G={
  'Re abierto (D A D F# A D)':[38,45,50,54,57,62],'Estándar (E A D G B E)':[40,45,50,55,59,64],'Medio tono abajo (Eb)':[39,44,49,54,58,63],
  'Un tono abajo (D G C F A D)':[38,43,48,53,57,62],'Drop D (D A D G B E)':[38,45,50,55,59,64],'Drop C (C G C F A D)':[36,43,48,53,57,62],
  'Sol abierto (D G D G B D)':[38,43,50,55,59,62],'Do abierto (C G C E G C)':[36,43,48,52,55,60],'Mi abierto (E B E G# B E)':[40,47,52,56,59,64],
  'La abierto (E A E A C# E)':[40,45,52,57,61,64],'DADGAD':[38,45,50,55,57,62],'Re abierto menor (D A D F A D)':[38,45,50,53,57,62]};
-let tuning=store.get('tuning',TUNINGS['Re abierto (D A D F# A D)']);
+const TUNINGS_B={
+ 'Estándar 4 cuerdas (E A D G)':[28,33,38,43],'Medio tono abajo (Eb Ab Db Gb)':[27,32,37,42],'Un tono abajo (D G C F)':[26,31,36,41],
+ 'Drop D (D A D G)':[26,33,38,43],'Drop C (C G C F)':[24,31,36,41],'Estándar 5 cuerdas (B E A D G)':[23,28,33,38,43],
+ '5 cuerdas un tono abajo (A D G C F)':[21,26,31,36,41]};
+const INST_DEF={guitarra:{tunings:TUNINGS_G,key:'tuning',def:'Re abierto (D A D F# A D)',lo:28,hi:69,label:'guitarra',art:'la guitarra'},
+                bajo:{tunings:TUNINGS_B,key:'tuningBass',def:'Estándar 4 cuerdas (E A D G)',lo:18,hi:55,label:'bajo',art:'el bajo'}};
+let inst=store.get('inst','guitarra');if(!INST_DEF[inst])inst='guitarra';
+function tuningFor(i){const d=INST_DEF[i]||INST_DEF.guitarra;const t=store.get(d.key,null);return Array.isArray(t)&&t.length>=4?t:[...d.tunings[d.def]]}
+let tuning=tuningFor(inst);
+function TUNINGS_CUR(){return INST_DEF[inst].tunings}
+const TUNINGS=Object.assign({},TUNINGS_G,TUNINGS_B);
 function tuningName(t){for(const [k,v] of Object.entries(TUNINGS))if(v.join()===t.join())return k;return 'Personalizada ('+t.map(m=>NOTES[m%12]).join(' ')+')'}
+function setTuning(t){tuning=t;store.set(INST_DEF[inst].key,t);renderTuning()}
 function renderTuning(){
+  const D=INST_DEF[inst],T=D.tunings;
   const sel=document.getElementById('tunePreset');sel.innerHTML='';
-  const cur=tuningName(tuning);
-  [...Object.keys(TUNINGS),...(TUNINGS[cur]?[]:[cur])].forEach(k=>{const o=new Option(k,k);if(k===cur)o.selected=true;sel.add(o)});
-  const box=document.getElementById('tuneStrings');box.innerHTML='';
+  const cn=tuningName(tuning);
+  [...Object.keys(T),...(T[cn]?[]:[cn])].forEach(k=>{const o=new Option(k,k);if(k===cn)o.selected=true;sel.add(o)});
+  const box=document.getElementById('tuneStrings');box.innerHTML='';box.style.gridTemplateColumns='repeat('+tuning.length+',1fr)';
+  const n=tuning.length;
   tuning.forEach((m,i)=>{const d=document.createElement('div');const s=document.createElement('select');
-    for(let x=28;x<=69;x++)s.add(new Option(nn(x),x,false,x===m));
-    s.onchange=()=>{tuning[i]=+s.value;store.set('tuning',tuning);renderTuning()};
-    d.innerHTML='<small>'+(6-i)+'.ª</small>';d.appendChild(s);box.appendChild(d)});
-  document.getElementById('tuneLbl').textContent='Tu afinación: '+cur;
-  const tt=document.getElementById('targetTune');if(!tt.options.length)Object.keys(TUNINGS).forEach(k=>tt.add(new Option(k,k)));
+    for(let x=D.lo;x<=D.hi;x++)s.add(new Option(nn(x),x,false,x===m));
+    s.onchange=()=>{const t=[...tuning];t[i]=+s.value;setTuning(t)};
+    d.innerHTML='<small>'+(n-i)+'.ª</small>';d.appendChild(s);box.appendChild(d)});
+  document.getElementById('tuneTitle').textContent='Afinación de tu '+D.label;
+  document.getElementById('tuneStrLbl').textContent='Cuerda a cuerda (de '+n+'.ª a 1.ª)';
+  document.getElementById('tuneLbl').textContent='Tu afinación de '+D.label+': '+cn;
+  const tt=document.getElementById('targetTune');tt.innerHTML='';Object.keys(T).forEach(k=>tt.add(new Option(k,k)));
+  document.getElementById('askTitle').textContent='¿Qué sonido quieres para '+D.art+'?';
+  document.getElementById('prompt').placeholder=inst==='bajo'?'Ej.: bajo de Queens of the Stone Age, gordo y saturado · funk con compresor y auto wah · bajo limpio redondo para hip hop':'Ej.: Jack White con fuzz, bajando la guitarra a Do · Sonic Youth ruidoso con delay · limpio lo-fi para samplear en un beat';
 }
 function compareTuning(target){
+  if(target.length!==tuning.length)return {mismatch:true,off:[],same:false,shift:null};
   const off=target.map((m,i)=>m-tuning[i]);const same=off.every(x=>x===off[0]);
   return {off,same,shift:same?off[0]:null};
 }
+function guessInst(spec){const m=spec.modules||{};return (['A BassVT','Voks Bass'].includes(m.AMP&&m.AMP.fx)||(m.EQ&&m.EQ.fx==='Bass EQ'&&m.EQ.on)||(m.DRV&&m.DRV.fx==='Bass Drive'&&m.DRV.on))?'bajo':'guitarra'}
+function switchInst(i){if(!INST_DEF[i])return;inst=i;store.set('inst',i);tuning=tuningFor(i);
+  document.querySelectorAll('#instTabs button').forEach(b=>b.classList.toggle('on',b.dataset.i===i));
+  msg('calcMsg','','');renderTuning();renderLib();step('instrumento: '+i)}
 
 /* ===================== Estado del editor ===================== */
-let cur=normalize({name:'Nuevo',modules:{}}).spec;let curId=null;let curPrompt='';
-function setCur(spec,id=null,prompt=''){cur=spec;curId=id;curPrompt=prompt;renderEditor()}
+let cur=normalize({name:'Nuevo',modules:{}}).spec;let curId=null;let curPrompt='';let curMeta={inst:inst,estilo:'',banda:''};
+function setCur(spec,id=null,prompt='',meta=null){cur=spec;curId=id;curPrompt=prompt;curMeta=Object.assign({inst:meta&&meta.inst||guessInst(spec),estilo:'',banda:''},meta||{});renderEditor()}
 function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,f])=>e.addEventListener(ev,f));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.forEach(k=>e.append(k));return e}
 function renderEditor(){
   document.getElementById('pName').value=cur.name;document.getElementById('pVol').value=cur.volume;
   const sh=document.getElementById('pShift');if(!sh.options.length)for(let s=-12;s<=12;s++)sh.add(new Option((s>0?'+':'')+s+(s===0?' (sin transponer)':''),s));
   sh.value=Math.max(-12,Math.min(12,cur.shift||0));
-  document.getElementById('pNote').innerHTML=cur.shift?'<div class="msg info">Transpuesto '+(cur.shift>0?'+':'')+cur.shift+' semitonos: tu '+tuningName(tuning)+' suena como '+tuning.map(m=>NOTES[((m+cur.shift)%12+12)%12]).join(' ')+'. FX2 lo ocupa el Pitch.</div>':'';
+  document.getElementById('pInst').value=curMeta.inst;document.getElementById('pEstilo').value=curMeta.estilo||'';document.getElementById('pBanda').value=curMeta.banda||'';
+  fillDatalists();
+  const tu=tuningFor(curMeta.inst);
+  document.getElementById('pNote').innerHTML=cur.shift?'<div class="msg info">Transpuesto '+(cur.shift>0?'+':'')+cur.shift+' semitonos: tu '+INST_DEF[curMeta.inst].label+' en '+tuningName(tu)+' suena como '+tu.map(m=>NOTES[((m+cur.shift)%12+12)%12]).join(' ')+'. FX2 lo ocupa el Pitch.</div>':'';
   const ch=document.getElementById('chain');ch.innerHTML='';
   cur.chain.forEach((m,i)=>{const c=el('span',{class:'chip'+(cur.modules[m].on?'':' off')},m);
     if(m!=='CLONE'){if(i>0)c.append(el('button',{title:'Antes',on:{click:()=>{moveChain(i,-1)}}},'◀'));if(i<cur.chain.length-2)c.append(el('button',{title:'Después',on:{click:()=>{moveChain(i,1)}}},'▶'))}
@@ -378,62 +429,112 @@ function renderEditor(){
 }
 function moveChain(i,d){const c=cur.chain;const j=i+d;if(j<0||j>=c.length-1)return;[c[i],c[j]]=[c[j],c[i]];renderEditor()}
 document.getElementById('pName').oninput=e=>{cur.name=e.target.value.replace(/[^\x20-\x7e]/g,'').slice(0,15)};
+document.getElementById('pInst').onchange=e=>{curMeta.inst=e.target.value;renderEditor()};
+document.getElementById('pEstilo').onchange=e=>{curMeta.estilo=cleanTag(e.target.value)};
+document.getElementById('pBanda').onchange=e=>{curMeta.banda=cleanTag(e.target.value)};
 document.getElementById('pVol').onchange=e=>{cur.volume=clampInt(e.target.value,0,100);e.target.value=cur.volume};
 document.getElementById('pShift').onchange=e=>{const s=+e.target.value;if(s===0){cur.shift=0;if(cur.modules.FX2.fx==='Pitch')cur.modules.FX2.on=false}else applyShift(cur,s);renderEditor()};
 
 /* ===================== Biblioteca ===================== */
 let lib=store.get('library',[]);
+/* Migración: los presets antiguos no tenían instrumento, estilo ni banda */
+let migrated=false;lib.forEach(it=>{if(!it.inst){it.inst=guessInst(it.spec);migrated=true}if(it.estilo===undefined){it.estilo='';migrated=true}if(it.banda===undefined){it.banda='';migrated=true}});
 function saveLib(){if(!store.set('library',lib))msg('libMsg','err','No se pudo guardar la biblioteca (¿almacenamiento lleno o modo privado?).')}
+if(migrated)saveLib();
+function cleanTag(t){t=String(t||'').replace(/\s+/g,' ').trim().slice(0,40);if(!t)return '';
+  /* reutiliza la forma ya usada (mismo texto sin mayúsculas/acentos) */
+  const k=normKey(t);for(const it of lib){for(const v of [it.estilo,it.banda])if(v&&normKey(v)===k)return v}
+  return t.charAt(0).toUpperCase()+t.slice(1)}
+function normKey(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'')}
+function fillDatalists(){const es=new Set(),bs=new Set();lib.forEach(it=>{if(it.estilo)es.add(it.estilo);if(it.banda)bs.add(it.banda)});
+  const f=(id,set)=>{const d=document.getElementById(id);d.innerHTML='';[...set].sort((a,b)=>a.localeCompare(b,'es')).forEach(v=>d.append(new Option(v)))};f('dlEstilos',es);f('dlBandas',bs)}
 function fname(n){return (n||'preset').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'preset'}
 function dlPrst(spec){dlBlob(new Blob([buildPrst(spec)],{type:'application/octet-stream'}),fname(spec.name)+'.prst')}
 function summary(s){const on=MODULES.filter(m=>s.modules[m].on&&m!=='CAB'&&m!=='NR').map(m=>s.modules[m].fx);return on.join(' · ')+(s.shift?' · '+(s.shift>0?'+':'')+s.shift+' st':'')}
+let openGroups=store.get('openGroups',{});
+function grpDetails(cls,key,title,count){const d=el('details',{class:cls});if(openGroups[key]!==false)d.open=true;
+  d.addEventListener('toggle',()=>{openGroups[key]=d.open;store.set('openGroups',openGroups)});
+  d.append(el('summary',{},title+' ',el('span',{class:'n'},'('+count+')')));return d}
+function itemRow(it){
+  const act=el('div',{class:'act'},
+    el('button',{class:'b',on:{click:()=>{setCur(structuredClone(it.spec),it.id,it.prompt,{inst:it.inst,estilo:it.estilo,banda:it.banda});show('editor')}}},'Abrir'),
+    el('button',{class:'b',on:{click:guard('descargar',()=>dlPrst(it.spec))}},'.prst'),
+    el('button',{class:'b',on:{click:()=>{const c=structuredClone(it);c.id=uid();c.spec.name=(it.spec.name.slice(0,12)+' 2').slice(0,15);c.updated=Date.now();lib.push(c);saveLib();renderLib()}}},'Duplicar'),
+    el('button',{class:'b d',on:{click:()=>{if(confirm('¿Borrar «'+it.spec.name+'»?')){lib=lib.filter(x=>x.id!==it.id);saveLib();renderLib()}}}},'Borrar'));
+  return el('div',{class:'it'},el('span',{class:'nm'},it.spec.name),el('span',{class:'sm'},(it.banda?it.banda+' · ':'')+summary(it.spec)+(it.prompt?' — «'+it.prompt.slice(0,80)+'»':'')),act)}
 function renderLib(){
   const q=document.getElementById('q').value.toLowerCase();const box=document.getElementById('lib');box.innerHTML='';
-  const items=lib.filter(it=>!q||(it.spec.name+' '+summary(it.spec)+' '+(it.prompt||'')).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
-  if(!items.length)box.append(el('p',{class:'dim'},lib.length?'Nada coincide con la búsqueda.':'Aún no tienes presets guardados. Crea uno y pulsa «Guardar en mis presets».'));
-  for(const it of items){
-    const act=el('div',{class:'act'},
-      el('button',{class:'b',on:{click:()=>{setCur(structuredClone(it.spec),it.id,it.prompt);show('editor')}}},'Abrir'),
-      el('button',{class:'b',on:{click:guard('descargar',()=>dlPrst(it.spec))}},'.prst'),
-      el('button',{class:'b',on:{click:()=>{const c=structuredClone(it);c.id=uid();c.spec.name=(it.spec.name.slice(0,12)+' 2').slice(0,15);c.updated=Date.now();lib.push(c);saveLib();renderLib()}}},'Duplicar'),
-      el('button',{class:'b d',on:{click:()=>{if(confirm('¿Borrar «'+it.spec.name+'»?')){lib=lib.filter(x=>x.id!==it.id);saveLib();renderLib()}}}},'Borrar'));
-    box.append(el('div',{class:'it'},el('span',{class:'nm'},it.spec.name),el('span',{class:'sm'},summary(it.spec)+(it.prompt?' — «'+it.prompt.slice(0,80)+'»':'')),act))}
+  const mine=lib.filter(it=>it.inst===inst);
+  const items=mine.filter(it=>!q||(it.spec.name+' '+summary(it.spec)+' '+(it.prompt||'')+' '+(it.estilo||'')+' '+(it.banda||'')).toLowerCase().includes(q)).sort((a,b)=>a.spec.name.localeCompare(b.spec.name,'es'));
+  const other=lib.length-mine.length;
+  box.append(el('p',{class:'dim'},'Presets de '+INST_DEF[inst].label+': '+mine.length+(other?' · de '+(inst==='bajo'?'guitarra':'bajo')+': '+other+' (cambia arriba de instrumento para verlos)':'')));
+  if(!items.length){box.append(el('p',{class:'dim'},mine.length?'Nada coincide con la búsqueda.':'Aún no tienes presets de '+INST_DEF[inst].label+'. Crea uno y pulsa «Guardar en mis presets».'));return}
+  const byStyle={};items.forEach(it=>{const k=it.estilo||'Sin clasificar';(byStyle[k]=byStyle[k]||[]).push(it)});
+  const styles=Object.keys(byStyle).sort((a,b)=>a==='Sin clasificar'?1:b==='Sin clasificar'?-1:a.localeCompare(b,'es'));
+  for(const st of styles){
+    const arr=byStyle[st];const g=grpDetails('grp',inst+'|'+st,st,arr.length);const inner=el('div',{class:'lib'});
+    const byBand={};arr.forEach(it=>{if(it.banda){(byBand[normKey(it.banda)]=byBand[normKey(it.banda)]||[]).push(it)}});
+    const bandGroups=Object.values(byBand).filter(v=>v.length>=2).sort((a,b)=>a[0].banda.localeCompare(b[0].banda,'es'));
+    const inBand=new Set(bandGroups.flat().map(it=>it.id));
+    for(const bg of bandGroups){const d=grpDetails('band',inst+'|'+st+'|'+bg[0].banda,bg[0].banda,bg.length);const l=el('div',{class:'lib'});bg.forEach(it=>l.append(itemRow(it)));d.append(l);inner.append(d)}
+    arr.filter(it=>!inBand.has(it.id)).forEach(it=>inner.append(itemRow(it)));
+    g.append(inner);box.append(g)}
 }
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function saveCurrent(){
-  const now=Date.now();
-  if(curId&&lib.find(x=>x.id===curId)){const it=lib.find(x=>x.id===curId);it.spec=structuredClone(cur);it.updated=now}
-  else{curId=uid();lib.push({id:curId,spec:structuredClone(cur),prompt:curPrompt,created:now,updated:now})}
-  saveLib();renderLib();msg('edMsg','ok','Guardado en «Mis presets».')
+  const now=Date.now();curMeta.estilo=cleanTag(document.getElementById('pEstilo').value);curMeta.banda=cleanTag(document.getElementById('pBanda').value);
+  const meta={inst:curMeta.inst,estilo:curMeta.estilo,banda:curMeta.banda};
+  if(curId&&lib.find(x=>x.id===curId)){const it=lib.find(x=>x.id===curId);it.spec=structuredClone(cur);Object.assign(it,meta);it.updated=now}
+  else{curId=uid();lib.push(Object.assign({id:curId,spec:structuredClone(cur),prompt:curPrompt,created:now,updated:now},meta))}
+  saveLib();if(curMeta.inst!==inst)switchInst(curMeta.inst);else renderLib();renderEditor();msg('edMsg','ok','Guardado en «Mis presets» › '+(curMeta.inst==='bajo'?'Bajo':'Guitarra')+' › '+(curMeta.estilo||'Sin clasificar')+(curMeta.banda?' › '+curMeta.banda:'')+'.')
 }
 document.getElementById('btnSave').onclick=guard('guardar',saveCurrent);
 document.getElementById('btnDl').onclick=guard('descargar .prst',()=>{step('descargar '+cur.name);dlPrst(cur)});
-document.getElementById('btnNew').onclick=()=>setCur(normalize({name:'Nuevo',modules:{}}).spec);
+document.getElementById('btnNew').onclick=()=>setCur(normalize({name:'Nuevo',modules:{}}).spec,null,'',{inst});
+
+/* ---- Copias: ajustes (con la clave) y copia completa ---- */
+function settingsObj(withKey){const c=Object.assign({},cfg);if(!withKey)delete c.apiKey;
+  return {cfg:c,tuning:tuningFor('guitarra'),tuningBass:tuningFor('bajo'),inst,cabs:store.get('cabs',{})}}
+function applySettings(a){if(!a||typeof a!=='object')return false;let ch=[];
+  if(a.cfg){const k=a.cfg.apiKey;cfg=Object.assign({},cfg,a.cfg);if(!k)cfg.apiKey=cfg.apiKey||'';store.set('cfg',cfg);document.getElementById('apiKey').value=cfg.apiKey;renderModels();if(k)ch.push('clave');ch.push('modelo')}
+  if(Array.isArray(a.tuning)){store.set('tuning',a.tuning);ch.push('afinación de guitarra')}
+  if(Array.isArray(a.tuningBass)){store.set('tuningBass',a.tuningBass);ch.push('afinación de bajo')}
+  if(a.cabs){store.set('cabs',Object.assign({},store.get('cabs',{}),a.cabs));renderCabs();ch.push('altavoces')}
+  tuning=tuningFor(inst);renderTuning();updateNoKey();return ch}
 async function readFiles(files,toLib){
-  let n=0;for(const f of files){lastFile={name:f.name,size:f.size,type:f.type};step('leer archivo '+f.name);const buf=await f.arrayBuffer();
-    if(/\.json$/i.test(f.name)){const data=JSON.parse(new TextDecoder().decode(buf));const arr=Array.isArray(data)?data:data.presets;if(!Array.isArray(arr))throw new Error('El .json no es una biblioteca de PocketHead');
-      for(const it of arr){const {spec}=normalize(it.spec||it);lib.push({id:uid(),spec,prompt:it.prompt||'',created:it.created||Date.now(),updated:Date.now()});n++}}
-    else{const spec=parsePrst(buf);if(toLib){lib.push({id:uid(),spec,prompt:'(importado de '+f.name+')',created:Date.now(),updated:Date.now()});n++}else{setCur(spec,null,'');n++}}}
-  if(toLib){saveLib();renderLib()}return n}
-document.getElementById('fOpen').onchange=guard('abrir .prst',async e=>{const n=await readFiles([...e.target.files].slice(0,1),false);msg('edMsg','ok','Abierto: '+cur.name);e.target.value=''});
-document.getElementById('fImp').onchange=guard('importar',async e=>{const n=await readFiles([...e.target.files],true);msg('libMsg','ok','Importados: '+n);e.target.value=''});
-document.getElementById('btnExp').onclick=guard('exportar',()=>dlBlob(new Blob([JSON.stringify({app:'PocketHead',version:VERSION,tuning,presets:lib},null,1)],{type:'application/json'}),'PocketHead_biblioteca_'+new Date().toISOString().slice(0,10)+'.json'));
+  let n=0,cfgMsg=null;for(const f of files){lastFile={name:f.name,size:f.size,type:f.type};step('leer archivo '+f.name);const buf=await f.arrayBuffer();
+    if(/\.json$/i.test(f.name)){const data=JSON.parse(new TextDecoder().decode(buf));
+      if(data&&data.ajustes){const ch=applySettings(data.ajustes);cfgMsg='Ajustes restaurados: '+ch.join(', ')}
+      const arr=Array.isArray(data)?data:data.presets;if(!Array.isArray(arr)){if(data&&data.ajustes)continue;throw new Error('El .json no es una copia de PocketHead')}
+      const seen=new Set(lib.map(x=>x.id));
+      for(const it of arr){const {spec}=normalize(it.spec||it);const id=it.id&&!seen.has(it.id)?it.id:uid();
+        lib.push({id,spec,prompt:it.prompt||'',created:it.created||Date.now(),updated:Date.now(),inst:it.inst||guessInst(spec),estilo:it.estilo||'',banda:it.banda||''});n++}}
+    else{const spec=parsePrst(buf);if(toLib){lib.push({id:uid(),spec,prompt:'(importado de '+f.name+')',created:Date.now(),updated:Date.now(),inst:guessInst(spec),estilo:'',banda:''});n++}else{setCur(spec,null,'');n++}}}
+  if(toLib){saveLib();renderLib()}return {n,cfgMsg}}
+document.getElementById('fOpen').onchange=guard('abrir .prst',async e=>{await readFiles([...e.target.files].slice(0,1),false);msg('edMsg','ok','Abierto: '+cur.name);e.target.value=''});
+document.getElementById('fImp').onchange=guard('importar',async e=>{const r=await readFiles([...e.target.files],true);msg('libMsg','ok','Presets importados: '+r.n+(r.cfgMsg?'\n'+r.cfgMsg:''));e.target.value=''});
+document.getElementById('btnExp').onclick=guard('exportar',()=>{
+  const withKey=!!cfg.apiKey&&confirm('¿Incluir tu clave de Gemini en la copia?\n\nAceptar: la copia lleva la clave (guárdala en un sitio privado).\nCancelar: la copia va sin clave.');
+  dlBlob(new Blob([JSON.stringify({app:'PocketHead',version:VERSION,ajustes:settingsObj(withKey),presets:lib},null,1)],{type:'application/json'}),'PocketHead_copia_'+new Date().toISOString().slice(0,10)+'.json')});
 document.getElementById('q').oninput=renderLib;
 
 /* ===================== IA (Gemini) ===================== */
 let cfg=store.get('cfg',{apiKey:'',model:'gemini-flash-latest'});
 const KNOWN_MODELS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-pro-latest','gemini-2.5-flash','gemini-2.5-flash-lite'];
 function renderModels(list){const s=document.getElementById('model');s.innerHTML='';const all=[...new Set([cfg.model,...(list||(cfg.models&&cfg.models.length?cfg.models:KNOWN_MODELS))])];all.forEach(m=>s.add(new Option(m,m,false,m===cfg.model)))}
-function systemPrompt(){
+function systemPrompt(forInst){
+  const I=forInst||inst;const tu=tuningFor(I);const n=tu.length;const bass=I==='bajo';
   const fxTxt=m=>{const l=m==='CAB'?[]:m==='CLONE'?[]:fxList(m);return l.map(e=>e.n+' {'+e.p.map(([n,,a,b,d])=>n+':'+a+'..'+b+(d!==undefined?' def '+d:'')).join(', ')+'}').join('; ')};
   const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));
-  return `Eres un experto en sonido de guitarra que diseña presets para el multiefectos Sonicake Pocket Master (firmware 1.3).
+  const estilos=[...new Set(lib.filter(it=>it.inst===I&&it.estilo).map(it=>it.estilo))];
+  const bandas=[...new Set(lib.filter(it=>it.banda).map(it=>it.banda))];
+  return `Eres un experto en sonido de ${bass?'BAJO ELÉCTRICO':'guitarra eléctrica'} que diseña presets para el multiefectos Sonicake Pocket Master (firmware 1.3).
 Responde SOLO con un objeto JSON válido, sin texto fuera del JSON.
 
-AFINACIÓN DEL GUITARRISTA: ${tuningName(tuning)} = ${tuning.map(nn).join(' ')} (de 6.ª a 1.ª cuerda). Todos los presets parten de esta afinación.
+INSTRUMENTO: ${bass?'bajo eléctrico':'guitarra'}. AFINACIÓN DEL MÚSICO: ${tuningName(tu)} = ${tu.map(nn).join(' ')} (${n} cuerdas, de ${n}.ª a 1.ª). Todos los presets parten de esta afinación.
 - Si pide otra afinación, otro tono, o una canción en concreto que suena en otra altura, calcula los semitonos de diferencia respecto a SU afinación y ponlos en "shift" (negativo = más grave, de -12 a 12). La app pondrá el Pitch en FX2 automáticamente; entonces no uses FX2 para otra cosa.
 - Si la afinación pedida tiene intervalos distintos entre cuerdas, la transposición solo iguala el tono: dilo en "explicacion".
-- La 6.ª cuerda está grave: con mucha ganancia recorta algo los graves en el EQ (100-125 Hz).
+${bass?`- BAJO: conserva siempre los graves y la pegada. Amplis preferidos: A BassVT (tipo Ampeg SVT) y Voks Bass; un ampli de guitarra solo si el estilo pide un bajo muy distorsionado. Drive: Bass Drive (usa Blend para mezclar la señal limpia y no perder graves); fuzz o Dark Mouse solo con Blend o para estilos extremos. EQ: Bass EQ. Compresor (COMP 1/COMP 2) casi siempre encendido y suave. Reverb y delay poco o nada (mezcla baja) salvo estilos ambientales. Gate bajo. Octave en FX2 sirve para sub-octava. CAB: los números de IR conocidos son de guitarra; si ninguno está descrito como de bajo, deja CAB apagado (on:false) para sonar como línea directa (DI).`:`- ${tu[0]<40?'La cuerda más grave está por debajo del Mi: con mucha ganancia recorta algo los graves en el EQ (100-125 Hz).':'Con mucha ganancia recorta algo los graves en el EQ si emborronan.'}`}
 
 MÓDULOS (claves exactas) y efectos permitidos con sus parámetros (nombre:mín..máx def valor):
 NR: ${fxTxt('NR')}
@@ -449,10 +550,20 @@ CLONE: déjalo {"fx":0,"on":false}.
 
 Reglas: usa exactamente los nombres de efecto y parámetro de la lista; "on" true/false según si debe sonar; deja apagados (on:false) pero bien ajustados efectos útiles para alternar en directo cuando tenga sentido. "chain" es el orden de la señal con las 10 claves y CLONE al final (normalmente NR, FX1, FX2, DRV, AMP, CAB, EQ, DLY, RVB, CLONE; mueve FX1/FX2 si el estilo lo pide, p. ej. un wah antes del fuzz). Volumen del preset 0..100 (normal 50). Nombre en ASCII, máximo 15 caracteres.
 
+CLASIFICACIÓN: "estilo" = género musical corto en español o como se conoce (p. ej. "Stoner", "Garage rock", "Grunge", "Funk", "Lo-fi", "Metal", "Blues", "Noise rock", "Jazz"). ${estilos.length?'Si encaja, reutiliza EXACTAMENTE uno de los ya usados: '+estilos.join(', ')+'.':''} "banda" = banda o artista en que se basa el preset si la petición lo nombra o se inspira claramente en uno (si no, ""). ${bandas.length?'Si es una de estas, escríbela igual: '+bandas.join(', ')+'.':''}
+
 FORMATO:
-{"name":"...","volume":50,"shift":0,"chain":["NR","FX1","FX2","DRV","AMP","CAB","EQ","DLY","RVB","CLONE"],
+{"name":"...","volume":50,"shift":0,"estilo":"...","banda":"...","chain":["NR","FX1","FX2","DRV","AMP","CAB","EQ","DLY","RVB","CLONE"],
  "modules":{"NR":{"fx":"Gate","on":true,"params":{"THRE":20}}, "FX1":{...}, "DRV":{...}, "AMP":{...}, "CAB":{"fx":32,"on":true,"params":{"VOL":60}}, "EQ":{...}, "FX2":{...}, "DLY":{...}, "RVB":{...}, "CLONE":{"fx":0,"on":false,"params":{}}},
  "explicacion":"2-4 frases en español: qué has montado y por qué, y qué efectos apagados puede encender."}`;
+}
+function classifyPrompt(){
+  const es=[...new Set(lib.filter(it=>it.estilo).map(it=>it.estilo))],bs=[...new Set(lib.filter(it=>it.banda).map(it=>it.banda))];
+  return `Clasificas presets del multiefectos Sonicake Pocket Master. Para cada preset decide:
+- "inst": "guitarra" o "bajo" (bajo si usa amplis A BassVT/Voks Bass, Bass EQ o Bass Drive, o si la petición habla de bajo; si dudas, el que ya trae),
+- "estilo": género musical corto (p. ej. Stoner, Garage rock, Grunge, Funk, Lo-fi, Metal, Blues, Noise rock, Jazz, Ambient, Limpio)${es.length?'; reutiliza si encaja: '+es.join(', '):''},
+- "banda": banda o artista de referencia si el nombre o la petición lo indican claramente (si no, "")${bs.length?'; escribe igual estas si coinciden: '+bs.join(', '):''}.
+Responde SOLO JSON: {"items":[{"id":"...","inst":"...","estilo":"...","banda":"..."}]}`;
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let progress=null; // función para mostrar el estado de los reintentos
@@ -474,15 +585,15 @@ async function geminiOnce(model,body){
   return JSON.parse(txt);
 }
 let busy=false;
-async function gemini(userText){
+async function gemini(userText,sys){
   if(busy)throw new UserError('Ya hay una petición a Gemini en marcha; espera a que termine.');
-  busy=true;try{return await geminiRun(userText)}finally{busy=false}
+  busy=true;try{return await geminiRun(userText,sys)}finally{busy=false}
 }
-async function geminiRun(userText){
+async function geminiRun(userText,sys){
   if(!cfg.apiKey)throw new UserError('Falta la clave de Gemini: ponla en Ajustes.');
-  const body={systemInstruction:{parts:[{text:systemPrompt()}]},contents:[{role:'user',parts:[{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
+  const body={systemInstruction:{parts:[{text:sys||systemPrompt()}]},contents:[{role:'user',parts:[{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
   const models=fallbackModels();
-  lastOptions={model:cfg.model,modelos_de_reserva:models,apiKey:cfg.apiKey,peticion:userText.slice(0,500),afinacion:tuningName(tuning)};
+  lastOptions={model:cfg.model,modelos_de_reserva:models,apiKey:cfg.apiKey,peticion:userText.slice(0,500),afinacion:tuningName(tuning),instrumento:inst};
   let j=null,last=null,used=null;
   outer: for(const model of models){
     for(let attempt=1;attempt<=3;attempt++){
@@ -515,10 +626,11 @@ document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
   const btn=document.getElementById('btnGen');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';msg('genMsg','info','Pidiendo el preset a Gemini…');progress=t=>msg('genMsg','info',t);
   try{
     const modify=document.getElementById('modCur').checked;
-    const req=modify?'Modifica este preset según la petición. Preset actual:\n'+JSON.stringify(cur)+'\n\nPetición: '+text:text;
-    const ai=await gemini(req);step('normalizar preset');
+    const useInst=modify?curMeta.inst:inst;
+    const req=modify?'Modifica este preset según la petición. Preset actual:\n'+JSON.stringify(Object.assign({estilo:curMeta.estilo,banda:curMeta.banda},cur))+'\n\nPetición: '+text:text;
+    const ai=await gemini(req,systemPrompt(useInst));step('normalizar preset');
     const {spec,warn}=normalize(ai);applyShift(spec,spec.shift);
-    setCur(spec,modify?curId:null,text);
+    setCur(spec,modify?curId:null,text,{inst:useInst,estilo:cleanTag(ai.estilo||(modify?curMeta.estilo:'')),banda:cleanTag(ai.banda===undefined&&modify?curMeta.banda:(ai.banda||''))});
     msg('genMsg','ok','Preset «'+spec.name+'» creado con '+ai._model+'. Revísalo en el Editor.\n\n'+(ai.explicacion||'')+(warn.length?'\n\nAvisos: '+warn.join(' · '):''));
     show('editor');msg('edMsg','ok',(ai.explicacion||'Preset creado.')+(warn.length?'\nAvisos: '+warn.join(' · '):''));
   }catch(e){msg('genMsg','err',e.message);throw e}finally{btn.disabled=false;btn.textContent='Crear preset'}
@@ -526,7 +638,7 @@ document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
 
 /* ===================== Ajustes ===================== */
 document.getElementById('apiKey').value=cfg.apiKey;renderModels();
-document.getElementById('btnSaveCfg').onclick=()=>{cfg.apiKey=document.getElementById('apiKey').value.trim();cfg.model=document.getElementById('model').value;msg('cfgMsg',store.set('cfg',cfg)?'ok':'err',store.set('cfg',cfg)?'Ajustes guardados.':'No se pudieron guardar.')};
+document.getElementById('btnSaveCfg').onclick=()=>{cfg.apiKey=document.getElementById('apiKey').value.trim();cfg.model=document.getElementById('model').value;const ok=store.set('cfg',cfg);updateNoKey();msg('cfgMsg',ok?'ok':'err',ok?'Ajustes guardados. Consejo: guarda también una «Copia de ajustes» por si cambias de navegador o de dispositivo.':'No se pudieron guardar.')};
 document.getElementById('btnModels').onclick=guard('cargar modelos',async()=>{
   const key=document.getElementById('apiKey').value.trim();if(!key){msg('cfgMsg','err','Primero pon la clave.');return}
   step('listar modelos');const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();
@@ -538,19 +650,41 @@ document.getElementById('btnTest').onclick=guard('probar conexión',async()=>{cf
 function renderCabs(){const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));document.getElementById('cabList').innerHTML=Object.entries(cabs).map(([k,v])=>'<div class="dim">IR '+k+' · '+v.replace(/</g,'&lt;')+'</div>').join('')}
 document.getElementById('btnCab').onclick=()=>{const n=clampInt(document.getElementById('cabNum').value,0,255),t=document.getElementById('cabName').value.trim();if(!t)return;const c=store.get('cabs',{});c[n]=t;store.set('cabs',c);renderCabs();renderEditor()};
 document.getElementById('btnReport').onclick=dlReport;
+function updateNoKey(){document.getElementById('noKey').style.display=cfg.apiKey?'none':'block'}
+document.getElementById('goCfg').onclick=()=>show('ajustes');
+document.getElementById('btnCfgExp').onclick=guard('copia de ajustes',()=>{if(!cfg.apiKey&&!confirm('No hay clave guardada todavía. ¿Guardar la copia igualmente?'))return;
+  dlBlob(new Blob([JSON.stringify({app:'PocketHead',tipo:'ajustes',version:VERSION,ajustes:settingsObj(true)},null,1)],{type:'application/json'}),'PocketHead_ajustes.json');msg('cfgBkMsg','ok','Copia guardada en Descargas: PocketHead_ajustes.json. Guárdala en un sitio privado.')});
+document.querySelectorAll('.fCfgImp').forEach(inp=>inp.onchange=guard('cargar ajustes',async e=>{const f=e.target.files[0];if(!f)return;lastFile={name:f.name,size:f.size,type:f.type};
+  const data=JSON.parse(await f.text());const a=data.ajustes||(data.cfg?data:null);if(!a)throw new UserError('Ese archivo no es una copia de ajustes de PocketHead.');
+  const ch=applySettings(a);const t='Ajustes cargados: '+ch.join(', ')+'.';msg('cfgBkMsg','ok',t);msg('genMsg','ok',t);e.target.value=''}));
+/* Clasificar con IA los presets sin estilo */
+document.getElementById('btnClassify').onclick=guard('clasificar',async()=>{
+  const todo=lib.filter(it=>!it.estilo);if(!todo.length){msg('libMsg','ok','Todos tus presets ya tienen estilo.');return}
+  const btn=document.getElementById('btnClassify');btn.disabled=true;progress=t=>msg('libMsg','info',t);
+  try{let done=0;
+    for(let i=0;i<todo.length;i+=30){const part=todo.slice(i,i+30);msg('libMsg','info','Clasificando '+(i+1)+'–'+(i+part.length)+' de '+todo.length+'…');
+      const list=part.map(it=>({id:it.id,nombre:it.spec.name,peticion:(it.prompt||'').slice(0,160),inst_actual:it.inst,ampli:it.spec.modules.AMP.fx,drive:it.spec.modules.DRV.on?it.spec.modules.DRV.fx:'',efectos:summary(it.spec)}));
+      const r=await gemini(JSON.stringify(list),classifyPrompt());
+      for(const x of (r.items||[])){const it=lib.find(y=>y.id===x.id);if(!it)continue;
+        if(x.inst==='bajo'||x.inst==='guitarra')it.inst=x.inst;it.estilo=cleanTag(x.estilo||'');it.banda=cleanTag(x.banda||'');done++}
+      saveLib()}
+    renderLib();msg('libMsg','ok','Clasificados: '+done+' de '+todo.length+'. Puedes corregir cualquiera abriéndolo en el Editor (Estilo y Banda) y guardando.')
+  }finally{btn.disabled=false}});
 document.getElementById('errDl').onclick=dlReport;document.getElementById('errX').onclick=()=>document.getElementById('errbar').classList.remove('on');
 
 /* ===================== Calculadora y navegación ===================== */
-document.getElementById('tunePreset').onchange=e=>{if(TUNINGS[e.target.value]){tuning=[...TUNINGS[e.target.value]];store.set('tuning',tuning);renderTuning()}};
+document.getElementById('tunePreset').onchange=e=>{const T=TUNINGS_CUR();if(T[e.target.value])setTuning([...T[e.target.value]])};
 document.getElementById('btnCalc').onclick=()=>{const name=document.getElementById('targetTune').value;const r=compareTuning(TUNINGS[name]);
-  const det=r.off.map((o,i)=>(6-i)+'.ª '+nn(tuning[i])+'→'+nn(TUNINGS[name][i])+' ('+(o>0?'+':'')+o+')').join(' · ');
+  if(r.mismatch){msg('calcMsg','info','Esa afinación tiene '+TUNINGS[name].length+' cuerdas y la tuya '+tuning.length+': no se pueden comparar cuerda a cuerda. Para igualar el tono de la cuerda más grave transpón '+((TUNINGS[name][0]-tuning[0])>0?'+':'')+(TUNINGS[name][0]-tuning[0])+'.');return}
+  const det=r.off.map((o,i)=>(tuning.length-i)+'.ª '+nn(tuning[i])+'→'+nn(TUNINGS[name][i])+' ('+(o>0?'+':'')+o+')').join(' · ');
   if(r.same){const box=document.getElementById('calcMsg');box.innerHTML='';const m=el('div',{class:'msg ok'},r.shift===0?'Es tu misma afinación: no hace falta transponer.':'Basta con transponer '+(r.shift>0?'+':'')+r.shift+' semitonos (mismas posiciones de acordes).\n'+det);box.append(m);
     if(r.shift)box.append(el('div',{class:'btns'},el('button',{class:'b p',on:{click:()=>{applyShift(cur,r.shift);renderEditor();show('editor')}}},'Aplicar al preset del editor')))}
-  else msg('calcMsg','info','Las cuerdas no se mueven todas igual, así que el Pocket no puede imitarla exacta: el Pitch sube o baja todo a la vez.\n'+det+'\nPara igualar el tono de la 6.ª cuerda transpón '+(r.off[0]>0?'+':'')+r.off[0]+'; las formas de acorde cambiarán.')};
+  else msg('calcMsg','info','Las cuerdas no se mueven todas igual, así que el Pocket no puede imitarla exacta: el Pitch sube o baja todo a la vez.\n'+det+'\nPara igualar el tono de la cuerda más grave transpón '+(r.off[0]>0?'+':'')+r.off[0]+'; las formas de acorde cambiarán.')};
 function msg(id,kind,text){const b=document.getElementById(id);b.innerHTML='';if(text)b.append(el('div',{class:'msg '+kind},text))}
 function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(v==='biblio')renderLib()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-renderTuning();renderEditor();renderLib();renderCabs();
+document.querySelectorAll('#instTabs button').forEach(b=>b.onclick=()=>switchInst(b.dataset.i));
+switchInst(inst);curMeta.inst=inst;renderEditor();renderCabs();updateNoKey();
 if(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|CriOS/.test(navigator.userAgent)&&location.protocol==='file:')document.getElementById('safariWarn').style.display='block';
 step('app lista');
 /* Instalación como app (PWA) y caché sin conexión; en archivo local (file://) no se usa */
@@ -558,7 +692,7 @@ let installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;document.getElementById('installCard').style.display='block'});
 document.getElementById('btnInstall').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;document.getElementById('installCard').style.display='none'};
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>step('service worker registrado')).catch(e=>console.warn('Sin service worker:',e.message))}
-window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS};
+window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS,switchInst,guessInst};
 </script>
 </body>
 </html>

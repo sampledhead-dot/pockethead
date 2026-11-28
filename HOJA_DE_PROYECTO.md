@@ -10,7 +10,10 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - Subir una versión nueva = commit en `main` de `pockethead`; subir también `C` en `sw.js` y `VERSION` en `index.html`. Las apps instaladas (Windows, Mac y Android) la descargan solas.
 - Sin sh-core todavía: no aparece en «Enviar a…» ni en «Copia de tus datos» de las demás apps. Su biblioteca se exporta e importa en `.json` desde la propia app.
 
-## Funciones (v1.3)
+## Funciones (v1.5)
+- **Guitarra y Bajo (v1.5):** selector en la cabecera. Cada instrumento tiene su afinación guardada (`pockethead.tuning` para la guitarra, Re abierto por defecto; `pockethead.tuningBass` para el bajo, estándar E A D G por defecto) y sus afinaciones predefinidas (bajo de 4 y 5 cuerdas). La IA recibe un prompt distinto para el bajo: A BassVT o Voks Bass, Bass Drive con Blend, Bass EQ, compresor y CAB apagado mientras no se conozca un IR de bajo. La calculadora admite distinto número de cuerdas.
+- **Biblioteca organizada (v1.5):** muestra los presets del instrumento elegido, agrupados por **estilo** y, dentro de cada estilo, por **banda** cuando hay 2 o más basados en la misma (grupos plegables que recuerdan si están abiertos). La IA devuelve `estilo` y `banda` reutilizando los nombres ya usados, y se pueden editar en el Editor (Instrumento, Estilo, Banda). «Clasificar con IA los presets sin estilo» ordena los antiguos (en tandas de 30). Los presets antiguos se migran solos: el instrumento se deduce del ampli o EQ de bajo.
+- **Clave persistente (v1.5):** en la web y en las apps instaladas se queda al actualizar (mismo origen). «Copia de ajustes» (Ajustes) descarga `PocketHead_ajustes.json` con la clave, el modelo, las afinaciones y los altavoces, y «Cargar copia de ajustes» la restaura. Si no hay clave, Crear muestra un aviso con ese botón. La «Copia completa» de la biblioteca también incluye los ajustes (con o sin clave, según se elija).
 - **Crear:** se describe el sonido («Jack White con fuzz bajado a Do») y Gemini devuelve el preset. Opción «Modificar el preset del editor» para retocar uno existente por texto.
 - **Afinación:** Re abierto (D A D F# A D) por defecto. Se puede elegir entre 12 afinaciones predefinidas o ajustar cuerda a cuerda. Se guarda en el navegador y se le pasa siempre a la IA.
 - **Calculadora de afinación:** dice si la afinación objetivo se consigue transponiendo (mismos intervalos) o no, y aplica la transposición al preset.
@@ -40,6 +43,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - No abrir IndexedDB con versión fija (regla de SH-apps). PocketHead usa `localStorage` con claves `pockethead.*`.
 
 ## Límites conocidos
+- No se conoce ningún número de IR de altavoz de bajo: los presets de bajo salen con CAB apagado. Exportar el preset de fábrica «Basic Bass» lo resolvería.
 - **Safari con file://** cortó la llamada a Gemini en el iMac; con **Chrome** sí llega. Recomendado: Chrome.
 - **No envía al Pocket** por USB ni Bluetooth: el protocolo no está descifrado. Hace falta una captura (USBPcap en Windows o registro HCI de Bluetooth en Android).
 - Los IR de altavoz solo se conocen por número (17, 19, 32 y 36 vistos en presets de fábrica).
@@ -48,6 +52,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **v1.5** (28/11/2026): pestañas Guitarra y Bajo con afinación propia (bajo estándar por defecto), biblioteca por instrumento, estilo y banda, clasificación con IA de los presets antiguos, copia de ajustes con la clave y copia completa con los ajustes.
 - **v1.4** (28-11-2026): icono nuevo con el estilo del logo de Sampled Head (círculo naranja con sombra, aparato en crema con huecos naranjas y pegatina negra inclinada con el nombre), como FuzzHead, GlitchHead y TapeHead. Archivos `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` y `favicon-32.png` (los iconos ya no van incrustados en base64 en el HTML ni en el manifiesto). Fuente: `gen.py` del chat (SVG → PNG con Chrome).
 - **v1.3** (28/11/2026): publicada en GitHub (`pockethead`, Pages) como PWA instalable y añadida a SH-apps (portal, Windows, Mac y Android). Icono propio.
 - **v1.2** (28/11/2026): segundo informe del usuario. En Safari, abriendo la app como archivo, la petición se quedó colgada más de 2 min y acabó en «Load failed» (la lista de modelos sí cargó). Se añaden límite de tiempo, reintento y reserva ante fallos de red, bloqueo de peticiones simultáneas y aviso de Safari.
