@@ -235,7 +235,7 @@ const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0
 </script>
 <script>
 'use strict';
-const VERSION='v1.6';
+const VERSION='v1.7';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -593,8 +593,16 @@ let progress=null; // función para mostrar el estado de los reintentos
 function fallbackModels(){
   const pool=(cfg.models&&cfg.models.length?cfg.models:KNOWN_MODELS).filter(m=>(/flash/.test(m)&&!/preview|exp|thinking|omni|image|robotics|computer|nano/.test(m))||KNOWN_MODELS.includes(m));
   const rank=m=>(/pro/.test(m)?3:/lite/.test(m)?1:/flash/.test(m)?0:2)+(/latest/.test(m)?0:0.5);
-  return [cfg.model,...pool.filter(m=>m!==cfg.model).sort((a,b)=>rank(a)-rank(b))].filter((m,i,a)=>a.indexOf(m)===i).slice(0,4);
+  const ex=exhausted();
+  return [cfg.model,...pool.filter(m=>m!==cfg.model).sort((a,b)=>rank(a)-rank(b))].filter((m,i,a)=>a.indexOf(m)===i&&!ex[m]).slice(0,4);
 }
+/* v1.7: modelos de Gemini sin cupo diario. Se recuerdan hasta la hora que da Google para no esperar en balde. */
+function exhausted(){const e=store.get('agotados',{}),now=Date.now(),o={};for(const [m,t] of Object.entries(e))if(t>now)o[m]=t;return o}
+function markExhausted(model,msg,txt){let sec=0;try{const d=JSON.parse(txt).error.details||[];const ri=d.find(x=>/RetryInfo/.test(x['@type']||''));if(ri&&ri.retryDelay)sec=parseFloat(ri.retryDelay)}catch(e){}
+  if(!sec){const m=/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i.exec(msg||'');if(m)sec=(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0)}
+  if(!/per ?day|PerDay/i.test((msg||'')+(txt||''))&&sec<600)return;
+  const e=store.get('agotados',{});e[model]=Date.now()+Math.max(sec,600)*1000;store.set('agotados',e);step(model+' sin cupo diario hasta '+new Date(e[model]).toLocaleTimeString('es-ES'))}
+function exhaustedUntil(){const v=Object.values(exhausted());return v.length?new Date(Math.min(...v)):null}
 async function geminiOnce(model,body){
   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
   step('llamada a Gemini ('+model+')');
@@ -604,7 +612,7 @@ async function geminiOnce(model,body){
   finally{clearTimeout(to)}
   const txt=await r.text();lastPartial='HTTP '+r.status+' ('+model+') '+txt.slice(0,2000);
   if(!r.ok){let m=txt;try{m=JSON.parse(txt).error.message}catch(e){}
-    const e=new UserError(m);e.status=r.status;e.model=model;throw e}
+    const e=new UserError(m);e.status=r.status;e.model=model;e.raw=txt;throw e}
   return JSON.parse(txt);
 }
 let busy=false;
@@ -616,12 +624,16 @@ async function gemini(userText,sys){
   if(busy)throw new UserError('Ya hay una petición a la IA en marcha; espera a que termine.');
   busy=true;try{
     const first=providerOf(),other=first==='claude'?'gemini':'claude';
-    const order=[first];if(cfg.aiFallback&&hasKey(other))order.push(other);
+    const info={proveedor:first,usar_la_otra_si_falla:cfg.aiFallback!==false,clave_gemini:!!cfg.apiKey,clave_claude:!!cfg.claudeKey,modelo_claude:cfg.claudeModel||'claude-haiku-5-5'};
+    const order=[first];if(cfg.aiFallback!==false&&hasKey(other))order.push(other);
     let err=null;
     for(const pv of order){
       if(err)progress&&progress(PROV_NAME[order[0]]+' falló ('+String(err.message).split('\n')[0].slice(0,120)+'); pruebo con '+PROV_NAME[pv]+'…');
-      try{return pv==='claude'?await claudeRun(userText,sys):await geminiRun(userText,sys)}catch(e){err=e;step('falló '+pv+': '+e.message)}
+      try{const r=pv==='claude'?await claudeRun(userText,sys):await geminiRun(userText,sys);Object.assign(lastOptions,info);return r}catch(e){err=e;step('falló '+pv+': '+e.message.split('\n')[0])}
     }
+    Object.assign(lastOptions,info);
+    if(order.length===1&&!hasKey(other))err.message+='\n\nConsejo: en Ajustes puedes poner también la clave de '+PROV_NAME[other]+' para que PocketHead la use cuando '+PROV_NAME[first]+' falle'+(first==='gemini'?'':' (Gemini es gratis)')+'. Recuerda que cada app (web, escritorio, Android) guarda sus ajustes por separado: usa «Copia de ajustes» para pasarlos.';
+    else if(order.length===1)err.message+='\n\nTienes clave de '+PROV_NAME[other]+' pero está desactivado «probar con la otra» en Ajustes.';
     throw err;
   }finally{busy=false}
 }
@@ -659,6 +671,7 @@ async function geminiRun(userText,sys){
   if(!cfg.apiKey)throw new UserError('Falta la clave de Gemini: ponla en Ajustes.');
   const body={systemInstruction:{parts:[{text:sys||systemPrompt()}]},contents:[{role:'user',parts:[{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
   const models=fallbackModels();
+  if(!models.length){const u=exhaustedUntil();throw new UserError('Gemini: has gastado el cupo gratis de hoy en todos los modelos'+(u?' (vuelve a haber hacia las '+u.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+')':'')+'.')}
   lastOptions={model:cfg.model,modelos_de_reserva:models,apiKey:cfg.apiKey,peticion:userText.slice(0,500),afinacion:tuningName(tuning),instrumento:inst};
   let j=null,last=null,used=null;
   outer: for(const model of models){
@@ -670,7 +683,7 @@ async function geminiRun(userText,sys){
           progress&&progress(model+' no responde; pruebo otro modelo…');continue outer}
         if(st===503||st===500||st===502||st===504){if(attempt<3){const w=attempt*4;progress&&progress(model+' está saturado; reintento en '+w+' s ('+attempt+'/2)…');await sleep(w*1000);continue}
           progress&&progress(model+' sigue saturado; pruebo otro modelo…');continue outer}
-        if(st===429){progress&&progress(model+' sin cupo gratis ahora mismo; pruebo otro modelo…');continue outer}
+        if(st===429){markExhausted(model,e.message,e.raw);progress&&progress(model+' sin cupo gratis; pruebo otro modelo…');continue outer}
         if(st===404){progress&&progress(model+' no está en tu cuenta; pruebo otro…');continue outer}
         throw e}
     }
@@ -703,7 +716,7 @@ document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
 });
 
 /* ===================== Ajustes ===================== */
-function renderProvider(){document.getElementById('provider').value=providerOf();document.getElementById('aiFallback').checked=!!cfg.aiFallback;
+function renderProvider(){document.getElementById('provider').value=providerOf();document.getElementById('aiFallback').checked=cfg.aiFallback!==false;
   document.getElementById('claudeKey').value=cfg.claudeKey||'';document.getElementById('claudeModel').value=cfg.claudeModel||'claude-haiku-5-5'}
 renderProvider();
 document.getElementById('btnSaveProv').onclick=()=>{cfg.provider=document.getElementById('provider').value;cfg.aiFallback=document.getElementById('aiFallback').checked;const ok=store.set('cfg',cfg);updateNoKey();
