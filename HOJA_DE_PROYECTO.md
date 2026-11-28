@@ -48,6 +48,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **v1.4** (28-11-2026): icono nuevo con el estilo del logo de Sampled Head (círculo naranja con sombra, aparato en crema con huecos naranjas y pegatina negra inclinada con el nombre), como FuzzHead, GlitchHead y TapeHead. Archivos `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` y `favicon-32.png` (los iconos ya no van incrustados en base64 en el HTML ni en el manifiesto). Fuente: `gen.py` del chat (SVG → PNG con Chrome).
 - **v1.3** (28/11/2026): publicada en GitHub (`pockethead`, Pages) como PWA instalable y añadida a SH-apps (portal, Windows, Mac y Android). Icono propio.
 - **v1.2** (28/11/2026): segundo informe del usuario. En Safari, abriendo la app como archivo, la petición se quedó colgada más de 2 min y acabó en «Load failed» (la lista de modelos sí cargó). Se añaden límite de tiempo, reintento y reserva ante fallos de red, bloqueo de peticiones simultáneas y aviso de Safari.
 - **v1.1** (28/11/2026): reintentos automáticos ante «modelo saturado» (503, primer informe de error del usuario en el iMac) y cambio a modelos de reserva. La lista de modelos queda guardada. Estos errores ya no descargan el informe automáticamente.
