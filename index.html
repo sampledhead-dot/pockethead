@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PocketHead · presets para Sonicake Pocket Master</title>
+<meta name="theme-color" content="#121212">
+<meta name="description" content="Crea presets para el Sonicake Pocket Master describiendo el sonido. IA Gemini gratis, tu afinación y tu biblioteca de presets.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#121212;--panel:#1c1c1c;--panel2:#252525;--line:#333;--txt:#eee;--dim:#9a9a9a;--acc:#ff7a1a;--acc2:#2fb6a8;--bad:#e5484d;--ok:#46a758}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;letter-spacing:.5px}header h1 b{color:var(--acc)}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+nav button{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:7px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section.view{display:none}section.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+label{display:block;color:var(--dim);font-size:13px;margin:6px 0 3px}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#0f0f0f;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+textarea{min-height:84px;resize:vertical}
+label.b,button.b{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+label.b:hover,button.b:hover{border-color:var(--acc)}
+button.p{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+button.d{border-color:#5a2a2a;color:#ffb3b3}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 160px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dim{color:var(--dim);font-size:13px}
+.msg{padding:9px 12px;border-radius:8px;margin-top:10px;font-size:14px;white-space:pre-wrap}
+.msg.err{background:#3a1515;border:1px solid #6b2525}.msg.ok{background:#14301c;border:1px solid #275e35}.msg.info{background:#162a33;border:1px solid #2a5566}
+.strings{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.strings div{text-align:center}.strings select{padding:6px 2px;font-size:13px}.strings small{color:var(--dim)}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mod{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.mod.off{opacity:.55}
+.mod .hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mod .hd b{min-width:48px;color:var(--acc2)}
+.mod .hd select{flex:1;padding:5px}
+.tog{appearance:none;width:38px;height:22px;border-radius:11px;background:#444;position:relative;cursor:pointer;flex:none}
+.tog:checked{background:var(--ok)}.tog::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.tog:checked::after{left:19px}
+.prm{display:grid;grid-template-columns:72px 1fr 52px;gap:6px;align-items:center;font-size:13px;margin:3px 0}
+.prm input[type=range]{width:100%}.prm input[type=number]{padding:3px 4px;font-size:13px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 10px;font-size:13px;display:flex;gap:4px;align-items:center}
+.chip.off{opacity:.5}.chip button{background:none;border:none;color:var(--dim);cursor:pointer;padding:0 3px;font-size:13px}
+.lib{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px;flex-wrap:wrap}
+.it .nm{font-weight:600;min-width:130px}.it .sm{flex:1 1 220px;color:var(--dim);font-size:13px}
+.it .act{display:flex;gap:6px;flex-wrap:wrap}
+.it .act button{padding:5px 9px;font-size:13px}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
+#errbar{display:none;position:fixed;bottom:12px;right:12px;background:#3a1515;border:1px solid #6b2525;border-radius:10px;padding:10px 12px;z-index:20;max-width:340px;font-size:13px}
+#errbar.on{display:block}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #111;border-top-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pocket<b>Head</b></h1>
+  <span class="dim">presets por texto para Sonicake Pocket Master</span>
+  <nav>
+    <button data-v="crear" class="on">Crear</button>
+    <button data-v="editor">Editor</button>
+    <button data-v="biblio">Mis presets</button>
+    <button data-v="ajustes">Ajustes</button>
+  </nav>
+</header>
+<main>
+
+<!-- CREAR -->
+<section class="view on" id="v-crear">
+  <div class="card">
+    <h2>¿Qué sonido quieres?</h2>
+    <textarea id="prompt" placeholder="Ej.: Jack White con fuzz, bajando la guitarra a Do · Sonic Youth ruidoso con delay · limpio lo-fi para samplear en un beat"></textarea>
+    <label><input type="checkbox" id="modCur" style="width:auto"> Modificar el preset que está en el editor (en vez de crear uno nuevo)</label>
+    <div class="btns">
+      <button class="b p" id="btnGen">Crear preset</button>
+      <span class="dim" id="tuneLbl"></span>
+    </div>
+    <div id="genMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Afinación de tu guitarra</h2>
+    <div class="row">
+      <div><label>Afinación predefinida</label><select id="tunePreset"></select></div>
+    </div>
+    <label>Cuerda a cuerda (de 6.ª a 1.ª)</label>
+    <div class="strings" id="tuneStrings"></div>
+    <p class="dim">Se guarda en este navegador. La IA y la calculadora parten siempre de esta afinación.</p>
+  </div>
+  <div class="card">
+    <h2>Calculadora: sonar en otra afinación</h2>
+    <div class="row">
+      <div><label>Afinación que quieres que suene</label><select id="targetTune"></select></div>
+      <div style="flex:0 0 auto"><button class="b" id="btnCalc">Calcular</button></div>
+    </div>
+    <div id="calcMsg"></div>
+  </div>
+</section>
+
+<!-- EDITOR -->
+<section class="view" id="v-editor">
+  <div class="card">
+    <div class="row">
+      <div><label>Nombre (máx. 15 caracteres)</label><input type="text" id="pName" maxlength="15"></div>
+      <div style="flex:0 1 140px"><label>Volumen del preset</label><input type="number" id="pVol" min="0" max="100"></div>
+      <div style="flex:0 1 200px"><label>Transponer (semitonos, usa FX2)</label>
+        <select id="pShift"></select></div>
+    </div>
+    <div id="pNote"></div>
+    <label>Cadena de efectos (orden de la señal)</label>
+    <div class="chain" id="chain"></div>
+    <div class="btns">
+      <button class="b p" id="btnSave">Guardar en mis presets</button>
+      <button class="b" id="btnDl">Descargar .prst</button>
+      <button class="b" id="btnNew">Nuevo vacío</button>
+      <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Abrir .prst…<input type="file" id="fOpen" accept=".prst" multiple hidden></label>
+    </div>
+    <div id="edMsg"></div>
+  </div>
+  <div class="mods" id="mods"></div>
+</section>
+
+<!-- BIBLIOTECA -->
+<section class="view" id="v-biblio">
+  <div class="card">
+    <div class="row">
+      <div><label>Buscar</label><input type="text" id="q" placeholder="nombre, efecto, petición…"></div>
+    </div>
+    <div class="btns">
+      <button class="b" id="btnExp">Exportar biblioteca (.json)</button>
+      <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Importar biblioteca o .prst…<input type="file" id="fImp" accept=".json,.prst" multiple hidden></label>
+    </div>
+    <div id="libMsg"></div>
+  </div>
+  <div class="lib" id="lib"></div>
+</section>
+
+<!-- AJUSTES -->
+<section class="view" id="v-ajustes">
+  <div class="card">
+    <h2>IA: Google Gemini (gratis)</h2>
+    <p class="dim">Consigue una clave gratuita en <b>aistudio.google.com</b> → «Get API key». La clave se guarda solo en este navegador y se envía únicamente a Google. En el plan gratuito, Google puede usar las peticiones para mejorar sus productos.</p>
+    <label>Clave de API de Gemini</label>
+    <input type="password" id="apiKey" placeholder="AIza…" autocomplete="off">
+    <div class="row">
+      <div><label>Modelo</label><select id="model"></select></div>
+      <div style="flex:0 0 auto"><button class="b" id="btnModels">Cargar modelos de mi cuenta</button></div>
+    </div>
+    <p class="dim" id="safariWarn" style="display:none;color:#ffb36b">Estás usando Safari: para conectar con Gemini abriendo la app como archivo, usa mejor Google Chrome.</p>
+    <div class="btns"><button class="b p" id="btnSaveCfg">Guardar ajustes</button><button class="b" id="btnTest">Probar conexión</button></div>
+    <div id="cfgMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Altavoces (CAB)</h2>
+    <p class="dim">El Pocket guarda los altavoces por número de IR y sus nombres no vienen en los archivos. Estos son los números conocidos; puedes ponerles nombre y añadir más.</p>
+    <div id="cabList"></div>
+    <div class="row"><div><label>Nº de IR</label><input type="number" id="cabNum" min="0" max="255"></div><div><label>Nombre / descripción</label><input type="text" id="cabName"></div><div style="flex:0 0 auto"><button class="b" id="btnCab">Añadir o renombrar</button></div></div>
+  </div>
+  <div class="card" id="installCard" style="display:none">
+    <h2>Instalar PocketHead</h2>
+    <p class="dim">Instálala como app en este dispositivo: se abre en su ventana y funciona sin conexión (para crear con IA hace falta internet).</p>
+    <button class="b p" id="btnInstall">Instalar app</button>
+  </div>
+  <div class="card">
+    <h2>Diagnóstico</h2>
+    <button class="b" id="btnReport">Descargar informe (.txt)</button>
+  </div>
+</section>
+</main>
+<footer>PocketHead <span id="ver"></span> · Sampled Head · formato .prst del firmware 1.3.x</footer>
+<div id="errbar"><b>Ha ocurrido un error.</b><br><span id="errtxt"></span><div class="btns"><button class="b" id="errDl">Descargar informe (.txt)</button><button class="b" id="errX">Cerrar</button></div></div>
+
+<script>
+const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0,"id":0,"n":"COMP 1","p":[["Sustain",0,0.0,100.0,20.0],["VOL",1,0.0,100.0,50.0]]},{"t":0,"id":1,"n":"COMP 2","p":[["Sustain",0,0.0,100.0,20.0],["Attack",1,0.0,100.0,60.0],["VOL",2,0.0,100.0,50.0],["Clip",3,0.0,100.0,10.0]]},{"t":1,"id":15,"n":"Touch Wah","p":[["Sense",0,0.0,100.0,50.0],["Range",1,0.0,100.0,50.0],["Q",2,0.0,100.0,50.0],["Mix",3,0.0,100.0,50.0],["Mode",4,0.0,1.0,0.0]]},{"t":1,"id":21,"n":"Auto Wah","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Low",3,0.0,100.0,25.0],["Q",4,0.0,100.0,70.0],["High",5,0.0,100.0,60.0]]},{"t":0,"id":26,"n":"Boost","p":[["Gain",0,0.0,100.0,20.0],["+3dB",1,0.0,1.0,1.0],["Bright",2,0.0,1.0,1.0]]},{"t":4,"id":0,"n":"A-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["Tone",2,0.0,100.0,50.0]]},{"t":4,"id":8,"n":"B-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":25,"n":"Phaser","p":[["Rate",0,0.10000000149011612,10.0,0.5]]},{"t":4,"id":31,"n":"Vibe","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":21,"n":"Vibrato","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":33,"n":"Tremolo","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":38,"n":"Sine Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":40,"n":"Bias Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Bias",4,0.0,100.0,50.0]]},{"t":1,"id":1,"n":"AC G","p":[["Body",0,0.0,100.0,50.0],["Top",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Mode",3,0.0,3.0,2.0]]},{"t":3,"id":0,"n":"Scream","p":[["Gain",0,0.0,100.0,40.0],["Tone",1,0.0,100.0,70.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":2,"n":"Butter OD","p":[["Gain",0,0.0,100.0,40.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":42,"n":"JP Dist","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":48,"n":"Shark","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":43,"n":"Dark Mouse","p":[["Gain",0,0.0,100.0,50.0],["Filter",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":34,"n":"Grey Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":36,"n":"Red Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":64,"n":"Bass Drive","p":[["Gain",0,0.0,100.0,50.0],["Blend",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]},{"t":7,"id":1,"n":"TWD Deluxe","p":[["Gain",0,0.0,100.0,30.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":7,"id":3,"n":"B-Man N","p":[["Gain",0,0.0,100.0,30.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":4,"n":"Dark Twin","p":[["Gain",0,0.0,100.0,35.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,40.0],["Treble",4,0.0,100.0,60.0],["Bright",5,0.0,1.0,1.0]]},{"t":7,"id":17,"n":"Voks 30N","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bright",3,0.0,1.0,0.0]]},{"t":7,"id":20,"n":"Jazz 120","p":[["VOL",0,0.0,100.0,50.0],["Bass",1,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["Treble",3,0.0,100.0,50.0],["Bright",4,0.0,1.0,0.0]]},{"t":7,"id":42,"n":"Brit 45","p":[["Gain",0,0.0,100.0,25.0],["PRES",1,0.0,100.0,65.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,45.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,65.0]]},{"t":7,"id":47,"n":"Brit 50JP","p":[["Gain 1",0,0.0,100.0,40.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0],["Gain 2",6,0.0,100.0,50.0]]},{"t":7,"id":53,"n":"Brit 800","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":36,"n":"B-Man B","p":[["Gain",0,0.0,100.0,35.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":39,"n":"Voks 30TB","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["Char",5,0.0,1.0,0.0]]},{"t":7,"id":71,"n":"Sol 100 OD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":101,"n":"Dizzy VH","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":95,"n":"Eng 120","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":90,"n":"Halen 51","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["PRES",6,0.0,100.0,50.0]]},{"t":7,"id":89,"n":"Sol 100 LD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":104,"n":"Calif DualV","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":105,"n":"Calif DualM","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":99,"n":"Eng Power","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":93,"n":"Flyman B1+","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":109,"n":"Bog XT","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":115,"n":"A BassVT","p":[["Bass",0,0.0,100.0,50.0],["Gain",1,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["MidFreq",3,0.0,4.0,1.0],["Treble",4,0.0,100.0,50.0],["VOL",5,0.0,100.0,50.0]]},{"t":7,"id":117,"n":"Voks Bass","p":[["Bass",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Treble",2,0.0,100.0,50.0]]},{"t":10,"id":1,"n":"TWD 1x8","p":[["VOL",0,0.0,100.0,50.0]]},{"t":1,"id":53,"n":"GT EQ 1","p":[["125Hz",0,-50.0,50.0,0.0],["400Hz",1,-50.0,50.0,0.0],["800Hz",2,-50.0,50.0,0.0],["1.6kHz",3,-50.0,50.0,0.0],["4kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":54,"n":"GT EQ 2","p":[["100Hz",0,-50.0,50.0,0.0],["500Hz",1,-50.0,50.0,0.0],["1kHz",2,-50.0,50.0,0.0],["3kHz",3,-50.0,50.0,0.0],["6kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":58,"n":"Bass EQ","p":[["50Hz",0,-50.0,50.0,0.0],["120Hz",1,-50.0,50.0,0.0],["400Hz",2,-50.0,50.0,0.0],["800Hz",3,-50.0,50.0,0.0],["4.5kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":33,"n":"Octave","p":[["Low",0,0.0,100.0,50.0],["High",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":1,"id":35,"n":"Pitch","p":[["High",0,0.0,24.0,12.0],["Low Pitch",1,-24.0,0.0,-12.0],["Dry",2,0.0,100.0,50.0],["H-VOL",3,0.0,100.0,50.0],["L-VOL",4,0.0,100.0,50.0]]},{"t":1,"id":41,"n":"Detune","p":[["Pitch",0,-50.0,50.0,-25.0],["Wet",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":4,"id":17,"n":"Flanger","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["P.Delay",2,0.0,100.0,50.0],["F.Back",3,0.0,100.0,50.0]]},{"t":11,"id":0,"n":"Pure","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":5,"n":"Slap","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,300.0,150.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":13,"n":"Warm","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":2,"n":"Mag","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":11,"n":"Tube","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":19,"n":"Reverse","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":20,"n":"Analog","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":6,"n":"Sweep","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0],["S-Depth",3,0.0,100.0,50.0],["S-Rate",4,0.0,100.0,50.0]]},{"t":11,"id":4,"n":"Ping Pong","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":12,"id":11,"n":"Air","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0]]},{"t":12,"id":0,"n":"Room","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":1,"n":"Hall","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":2,"n":"Church","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":16,"n":"Plate 1","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":15,"n":"Plate 2","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,50.0]]},{"t":12,"id":4,"n":"Spring","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":6,"n":"Light","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":7,"n":"Ocean","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":21,"n":"Dream","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0],["Mod",5,0.0,100.0,50.0]]},{"t":15,"id":0,"n":"Empty","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]}];
+</script>
+<script>
+'use strict';
+const VERSION='v1.3';
+document.getElementById('ver').textContent=VERSION;
+
+/* ===================== Registro y errores ===================== */
+const LOG=[],STEPS=[];let lastOptions={},lastFile=null,lastPartial=null,stage='inicio';
+const t0=Date.now();
+function stamp(){return new Date().toISOString()}
+['log','info','warn','error'].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{try{LOG.push(stamp()+' ['+k+'] '+a.map(x=>{try{return typeof x==='string'?x:(x instanceof Error?x.stack||x.message:JSON.stringify(x))}catch(e){return String(x)}}).join(' '));if(LOG.length>300)LOG.shift()}catch(e){}o(...a)}});
+function step(s){stage=s;STEPS.push(stamp()+' '+s);if(STEPS.length>200)STEPS.shift();console.info('[paso] '+s)}
+let lastErr=null;
+function report(where,err){lastErr={where,msg:(err&&err.message)||String(err),stack:(err&&err.stack)||''};console.error('['+where+']',lastErr.msg);
+  document.getElementById('errtxt').textContent=where+': '+lastErr.msg;document.getElementById('errbar').classList.add('on');}
+window.onerror=(m,src,l,c,e)=>{report('window.onerror',e||new Error(m+' @'+src+':'+l+':'+c))};
+window.addEventListener('unhandledrejection',ev=>report('unhandledrejection',ev.reason||new Error('promesa rechazada')));
+function buildReport(){
+  const n=navigator,s=screen,mem=performance.memory?{usado:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize,limite:performance.memory.jsHeapSizeLimit}:'no disponible';
+  const opts=Object.assign({},lastOptions);if(opts.apiKey)opts.apiKey='(oculta)';
+  const L=[];
+  L.push('INFORME DE ERROR · PocketHead '+VERSION,'Fecha: '+stamp(),'Tiempo desde carga: '+((Date.now()-t0)/1000).toFixed(1)+' s','');
+  L.push('== Error ==','Dónde: '+(lastErr?lastErr.where:'(sin error, informe manual)'),'Etapa: '+stage,'Mensaje: '+(lastErr?lastErr.msg:'-'),'Stack:',lastErr?lastErr.stack:'-','');
+  L.push('== Entorno ==','Navegador/UA: '+n.userAgent,'Plataforma: '+(n.platform||'-'),'Núcleos: '+(n.hardwareConcurrency||'-'),'RAM (GB aprox.): '+(n.deviceMemory||'-'),
+    'Pantalla: '+s.width+'x'+s.height+' @'+devicePixelRatio,'URL: '+location.href.split('?')[0],'Protocolo: '+location.protocol,'Contexto seguro: '+window.isSecureContext,
+    'COOP/COEP (crossOriginIsolated): '+window.crossOriginIsolated,'WebGPU: '+(!!n.gpu),'Memoria JS: '+JSON.stringify(mem),'');
+  L.push('== Opciones elegidas ==',JSON.stringify(opts,null,1),'');
+  L.push('== Archivo ==',lastFile?('Nombre: '+lastFile.name+' · Tamaño: '+lastFile.size+' · Tipo: '+(lastFile.type||'-')):'(ninguno)','');
+  L.push('== Resultado parcial ==',lastPartial?String(lastPartial).slice(0,3000):'(ninguno)','');
+  L.push('== Cronología ==',...STEPS,'','== Consola (últimas líneas) ==',...LOG);
+  return L.join('\n');
+}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function dlReport(){dlBlob(new Blob([buildReport()],{type:'text/plain'}),'PocketHead_'+VERSION+'_informe_'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt')}
+class UserError extends Error{}
+function guard(where,fn){return async(...a)=>{try{return await fn(...a)}catch(e){report(where,e);if(!(e instanceof UserError))dlReport()}}}
+
+/* ===================== Almacenamiento ===================== */
+const store={get(k,d){try{const v=localStorage.getItem('pockethead.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('pockethead.'+k,JSON.stringify(v));return true}catch(e){console.warn('No se pudo guardar',k,e.message);return false}}};
+
+/* ===================== Formato .prst ===================== */
+const MODULES=['NR','FX1','DRV','AMP','CAB','EQ','FX2','DLY','RVB','CLONE'];
+const MOD_LABEL={NR:'Puerta de ruido',FX1:'Efecto 1 (antes)',DRV:'Pedal de drive',AMP:'Amplificador',CAB:'Altavoz (IR)',EQ:'Ecualizador',FX2:'Efecto 2',DLY:'Delay',RVB:'Reverb',CLONE:'Clone (NAM)'};
+const FX1_NAMES=['COMP 1','COMP 2','Touch Wah','Auto Wah','Boost','A-Chorus','B-Chorus','Phaser','Vibe','Vibrato','Tremolo','Sine Trem','Bias Trem','AC G'];
+const FX2_NAMES=['COMP 1','COMP 2','Touch Wah','Auto Wah','Octave','Pitch','Detune','Boost','A-Chorus','B-Chorus','Flanger','Phaser','Vibe','Vibrato','Tremolo','Sine Trem','Bias Trem'];
+const MOD_TYPES={NR:[0],DRV:[3],AMP:[7],EQ:[1],DLY:[11],RVB:[12]};
+const DEFAULT_FX={NR:'Gate',FX1:'COMP 1',DRV:'Scream',AMP:'Jazz 120',CAB:17,EQ:'GT EQ 1',FX2:'Boost',DLY:'Pure',RVB:'Room',CLONE:0};
+const CLONE_PARAMS=CATALOG.find(e=>e.t===15).p;
+const DEFAULT_CABS={17:'Usado en Cool Jazz (limpio)',19:'Usado en Neo Soul (limpio)',32:'Usado en HB Drive y Fuzz Boy (británico)',36:'Usado en Korn1 (alta ganancia)'};
+function fxList(mod){
+  if(mod==='FX1')return FX1_NAMES.map(n=>CATALOG.find(e=>e.n===n));
+  if(mod==='FX2')return FX2_NAMES.map(n=>CATALOG.find(e=>e.n===n));
+  if(mod==='CAB'||mod==='CLONE')return [];
+  return CATALOG.filter(e=>MOD_TYPES[mod].includes(e.t)&&!['TWD 1x8'].includes(e.n));
+}
+function findFx(mod,name){
+  if(mod==='CAB')return {t:10,id:clampInt(name,0,255),n:'IR '+name,p:[['VOL',0,0,100,50]]};
+  if(mod==='CLONE')return {t:15,id:clampInt(name,0,255),n:'Clone '+name,p:CLONE_PARAMS};
+  const l=fxList(mod);const s=String(name).toLowerCase().trim();
+  return l.find(e=>e.n.toLowerCase()===s)||l.find(e=>e.n.toLowerCase().replace(/[^a-z0-9]/g,'')===s.replace(/[^a-z0-9]/g,''))||null;
+}
+function clampInt(v,a,b){v=parseInt(v,10);if(isNaN(v))v=a;return Math.max(a,Math.min(b,v))}
+function crc8(u8,from){let c=0;for(let i=from;i<u8.length;i++){c^=u8[i];for(let k=0;k<8;k++)c=c&0x80?((c<<1)^7)&0xff:(c<<1)&0xff}return c}
+
+/* Normaliza un preset: efectos válidos, parámetros dentro de rango, cadena correcta. Devuelve avisos. */
+function normalize(spec){
+  const warn=[];const out={name:String(spec.name||'Preset').replace(/[^\x20-\x7e]/g,'').slice(0,15)||'Preset',volume:clampInt(spec.volume??50,0,100),modules:{},shift:clampInt(spec.shift??0,-24,24)};
+  for(const m of MODULES){
+    const ms=(spec.modules||{})[m]||{};
+    let fx=findFx(m,ms.fx??DEFAULT_FX[m]);
+    if(!fx){warn.push(m+': «'+ms.fx+'» no existe en el Pocket; uso '+DEFAULT_FX[m]);fx=findFx(m,DEFAULT_FX[m])}
+    const given={};for(const [k,v] of Object.entries(ms.params||{}))given[k.toLowerCase()]=v;
+    const params={};
+    for(const [pn,slot,mn,mx,df] of fx.p){let v=given[pn.toLowerCase()];v=(v===undefined||v===null||isNaN(Number(v)))?df:Number(v);if(v<mn||v>mx){v=Math.max(mn,Math.min(mx,v))}params[pn]=Math.round(v*100)/100}
+    out.modules[m]={fx:(m==='CAB'||m==='CLONE')?fx.id:fx.n,on:!!ms.on,params};
+  }
+  let ch=Array.isArray(spec.chain)?spec.chain.map(x=>String(x).toUpperCase()).filter(x=>MODULES.includes(x)):[];
+  ch=[...new Set(ch)].filter(x=>x!=='CLONE');
+  for(const m of ['NR','FX1','FX2','DRV','AMP','CAB','EQ','DLY','RVB'])if(!ch.includes(m))ch.push(m);
+  ch.push('CLONE');out.chain=ch;
+  return {spec:out,warn};
+}
+/* Aplica la transposición (semitonos) usando el módulo Pitch de FX2, colocado antes del drive */
+function applyShift(spec,s){
+  spec.shift=s;
+  if(!s)return spec;
+  spec.modules.FX2={fx:'Pitch',on:true,params:s<0?{'High':0,'Low Pitch':s,'Dry':0,'H-VOL':0,'L-VOL':100}:{'High':s,'Low Pitch':0,'Dry':0,'H-VOL':100,'L-VOL':0}};
+  const ch=spec.chain.filter(m=>m!=='FX2');const i=Math.min(...['FX1','DRV','AMP'].map(m=>ch.indexOf(m)).filter(i=>i>=0));
+  ch.splice(Math.max(1,i===Infinity?1:i),0,'FX2');spec.chain=ch;return spec;
+}
+function buildPrst(spec){
+  const ids=[],types=[],floats=new Float32Array(80);let mask=0;
+  MODULES.forEach((m,mi)=>{const ms=spec.modules[m];const fx=findFx(m,ms.fx);ids.push(fx.id);types.push(fx.t);
+    for(const [pn,slot,mn,mx,df] of fx.p){let v=ms.params[pn];if(v===undefined)v=df;floats[mi*8+slot]=Math.max(mn,Math.min(mx,Number(v)))}
+    if(ms.on)mask|=1<<mi});
+  const order=spec.chain.map(m=>MODULES.indexOf(m));
+  const parts=[];const u32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v>>>0,true);return b};
+  const cat=(...a)=>{const n=a.reduce((s,x)=>s+x.length,0),r=new Uint8Array(n);let o=0;for(const x of a){r.set(x,o);o+=x.length}return r};
+  const rec=(idx,grp,data)=>{const h=new Uint8Array(4);h[0]=idx;h[1]=grp;new DataView(h.buffer).setUint16(2,data.length,true);return cat(h,data)};
+  const lst=new Uint8Array(40);for(let i=0;i<10;i++){lst[i*4]=ids[i];lst[i*4+3]=types[i]}
+  const fl=new Uint8Array(320);const dv=new DataView(fl.buffer);for(let i=0;i<80;i++)dv.setFloat32(i*4,floats[i],true);
+  const body=cat(
+    rec(0xff,0,cat(rec(1,0,u32(2)),rec(2,0,new Uint8Array([0x0a,0x45,0x4d,0x51])))),
+    rec(0,0,cat(rec(1,0x10,u32(10)),rec(2,0x10,u32(8)),rec(3,0x10,u32(2)))),
+    rec(1,0,cat(rec(1,0x20,u32(spec.volume)),rec(2,0x20,u32(120)))),
+    rec(2,0,cat(rec(1,0x30,u32(mask)),rec(2,0x30,new Uint8Array(order)),rec(3,0x30,lst),rec(4,0x30,fl))),
+    rec(3,0,new Uint8Array(8)));
+  const head=new Uint8Array(20);head.set([...'Pocket Master'].map(c=>c.charCodeAt(0)));
+  const name=new Uint8Array(16);[...spec.name.slice(0,15)].forEach((c,i)=>name[i]=c.charCodeAt(0)&0x7f);
+  const out=cat(head,new Uint8Array([0]),new Uint8Array([255,255,255,255]),name,body);
+  if(out.length!==515)throw new Error('Tamaño de .prst inesperado: '+out.length);
+  out[20]=crc8(out,21);return out;
+}
+function parsePrst(buf){
+  const d=new Uint8Array(buf);
+  if(d.length!==515||String.fromCharCode(...d.slice(0,13))!=='Pocket Master')throw new Error('No es un preset .prst del Pocket Master');
+  if(crc8(d,21)!==d[20])throw new Error('El archivo está dañado (CRC incorrecto)');
+  const dv=new DataView(d.buffer,d.byteOffset);
+  const name=String.fromCharCode(...d.slice(0x19,0x29)).replace(/\0.*$/,'');
+  const vol=dv.getUint32(0x61,true),mask=dv.getUint32(0x75,true);
+  const order=[...d.slice(0x7d,0x87)];const lst=d.slice(0x8b,0xb3);
+  const modules={};
+  MODULES.forEach((m,mi)=>{const id=lst[mi*4],t=lst[mi*4+3];let fx;
+    if(m==='CAB'||m==='CLONE')fx=findFx(m,id);
+    else{const pool=fxList(m);fx=pool.find(e=>e.id===id&&e.t===t)}
+    if(!fx)throw new Error('Efecto desconocido en '+m+' (id '+id+', tipo '+t+')');
+    const params={};for(const [pn,slot] of fx.p)params[pn]=Math.round(dv.getFloat32(0xb7+(mi*8+slot)*4,true)*100)/100;
+    modules[m]={fx:(m==='CAB'||m==='CLONE')?id:fx.n,on:!!(mask>>mi&1),params}});
+  let shift=0;const p=modules.FX2;if(p.fx==='Pitch'&&p.on&&p.params.Dry===0){if(p.params['L-VOL']>0&&p.params['H-VOL']===0)shift=p.params['Low Pitch'];else if(p.params['H-VOL']>0&&p.params['L-VOL']===0)shift=p.params.High}
+  return {name,volume:vol,chain:order.map(i=>MODULES[i]),modules,shift};
+}
+
+/* ===================== Afinaciones ===================== */
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nn=m=>NOTES[m%12]+(Math.floor(m/12)-1);
+const TUNINGS={
+ 'Re abierto (D A D F# A D)':[38,45,50,54,57,62],'Estándar (E A D G B E)':[40,45,50,55,59,64],'Medio tono abajo (Eb)':[39,44,49,54,58,63],
+ 'Un tono abajo (D G C F A D)':[38,43,48,53,57,62],'Drop D (D A D G B E)':[38,45,50,55,59,64],'Drop C (C G C F A D)':[36,43,48,53,57,62],
+ 'Sol abierto (D G D G B D)':[38,43,50,55,59,62],'Do abierto (C G C E G C)':[36,43,48,52,55,60],'Mi abierto (E B E G# B E)':[40,47,52,56,59,64],
+ 'La abierto (E A E A C# E)':[40,45,52,57,61,64],'DADGAD':[38,45,50,55,57,62],'Re abierto menor (D A D F A D)':[38,45,50,53,57,62]};
+let tuning=store.get('tuning',TUNINGS['Re abierto (D A D F# A D)']);
+function tuningName(t){for(const [k,v] of Object.entries(TUNINGS))if(v.join()===t.join())return k;return 'Personalizada ('+t.map(m=>NOTES[m%12]).join(' ')+')'}
+function renderTuning(){
+  const sel=document.getElementById('tunePreset');sel.innerHTML='';
+  const cur=tuningName(tuning);
+  [...Object.keys(TUNINGS),...(TUNINGS[cur]?[]:[cur])].forEach(k=>{const o=new Option(k,k);if(k===cur)o.selected=true;sel.add(o)});
+  const box=document.getElementById('tuneStrings');box.innerHTML='';
+  tuning.forEach((m,i)=>{const d=document.createElement('div');const s=document.createElement('select');
+    for(let x=28;x<=69;x++)s.add(new Option(nn(x),x,false,x===m));
+    s.onchange=()=>{tuning[i]=+s.value;store.set('tuning',tuning);renderTuning()};
+    d.innerHTML='<small>'+(6-i)+'.ª</small>';d.appendChild(s);box.appendChild(d)});
+  document.getElementById('tuneLbl').textContent='Tu afinación: '+cur;
+  const tt=document.getElementById('targetTune');if(!tt.options.length)Object.keys(TUNINGS).forEach(k=>tt.add(new Option(k,k)));
+}
+function compareTuning(target){
+  const off=target.map((m,i)=>m-tuning[i]);const same=off.every(x=>x===off[0]);
+  return {off,same,shift:same?off[0]:null};
+}
+
+/* ===================== Estado del editor ===================== */
+let cur=normalize({name:'Nuevo',modules:{}}).spec;let curId=null;let curPrompt='';
+function setCur(spec,id=null,prompt=''){cur=spec;curId=id;curPrompt=prompt;renderEditor()}
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,f])=>e.addEventListener(ev,f));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.forEach(k=>e.append(k));return e}
+function renderEditor(){
+  document.getElementById('pName').value=cur.name;document.getElementById('pVol').value=cur.volume;
+  const sh=document.getElementById('pShift');if(!sh.options.length)for(let s=-12;s<=12;s++)sh.add(new Option((s>0?'+':'')+s+(s===0?' (sin transponer)':''),s));
+  sh.value=Math.max(-12,Math.min(12,cur.shift||0));
+  document.getElementById('pNote').innerHTML=cur.shift?'<div class="msg info">Transpuesto '+(cur.shift>0?'+':'')+cur.shift+' semitonos: tu '+tuningName(tuning)+' suena como '+tuning.map(m=>NOTES[((m+cur.shift)%12+12)%12]).join(' ')+'. FX2 lo ocupa el Pitch.</div>':'';
+  const ch=document.getElementById('chain');ch.innerHTML='';
+  cur.chain.forEach((m,i)=>{const c=el('span',{class:'chip'+(cur.modules[m].on?'':' off')},m);
+    if(m!=='CLONE'){if(i>0)c.append(el('button',{title:'Antes',on:{click:()=>{moveChain(i,-1)}}},'◀'));if(i<cur.chain.length-2)c.append(el('button',{title:'Después',on:{click:()=>{moveChain(i,1)}}},'▶'))}
+    ch.append(c);if(i<cur.chain.length-1)ch.append(el('span',{class:'dim'},'→'))});
+  const box=document.getElementById('mods');box.innerHTML='';
+  const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));
+  for(const m of MODULES){
+    const ms=cur.modules[m];const card=el('div',{class:'mod'+(ms.on?'':' off')});
+    const tog=el('input',{type:'checkbox',class:'tog',title:'Encender o apagar'});tog.checked=ms.on;tog.onchange=()=>{ms.on=tog.checked;renderEditor()};
+    let sel;
+    if(m==='CAB'||m==='CLONE'){sel=el('select');const nums=m==='CAB'?[...new Set([...Object.keys(cabs).map(Number),ms.fx])].sort((a,b)=>a-b):[...Array(11).keys()];
+      nums.forEach(n=>sel.add(new Option(m==='CAB'?('IR '+n+(cabs[n]?' · '+cabs[n]:'')):(n===0?'0 · vacío':'NAM nº '+n),n,false,n==ms.fx)));
+      sel.onchange=()=>{ms.fx=+sel.value;renderEditor()}}
+    else{sel=el('select');fxList(m).forEach(e=>sel.add(new Option(e.n,e.n,false,e.n===ms.fx)));
+      sel.onchange=()=>{const fx=findFx(m,sel.value);ms.fx=fx.n;const np={};for(const [pn,,,,df] of fx.p)np[pn]=ms.params[pn]??df;ms.params=np;if(m==='FX2'&&fx.n!=='Pitch')cur.shift=0;renderEditor()}}
+    card.append(el('div',{class:'hd'},el('b',{title:MOD_LABEL[m]},m),sel,tog));
+    const fx=findFx(m,ms.fx);
+    for(const [pn,,mn,mx] of fx.p){const st=(mx-mn)<=12?(mx-mn<=4?1:0.1):1;const step=(mx<=10&&mn>0)?0.1:st;
+      const r=el('input',{type:'range',min:mn,max:mx,step:step});r.value=ms.params[pn];
+      const nb=el('input',{type:'number',min:mn,max:mx,step:step});nb.value=ms.params[pn];
+      r.oninput=()=>{ms.params[pn]=+r.value;nb.value=r.value};nb.onchange=()=>{let v=Math.max(mn,Math.min(mx,+nb.value||0));ms.params[pn]=v;r.value=v;nb.value=v};
+      card.append(el('div',{class:'prm'},el('span',{},pn),r,nb))}
+    box.append(card)}
+}
+function moveChain(i,d){const c=cur.chain;const j=i+d;if(j<0||j>=c.length-1)return;[c[i],c[j]]=[c[j],c[i]];renderEditor()}
+document.getElementById('pName').oninput=e=>{cur.name=e.target.value.replace(/[^\x20-\x7e]/g,'').slice(0,15)};
+document.getElementById('pVol').onchange=e=>{cur.volume=clampInt(e.target.value,0,100);e.target.value=cur.volume};
+document.getElementById('pShift').onchange=e=>{const s=+e.target.value;if(s===0){cur.shift=0;if(cur.modules.FX2.fx==='Pitch')cur.modules.FX2.on=false}else applyShift(cur,s);renderEditor()};
+
+/* ===================== Biblioteca ===================== */
+let lib=store.get('library',[]);
+function saveLib(){if(!store.set('library',lib))msg('libMsg','err','No se pudo guardar la biblioteca (¿almacenamiento lleno o modo privado?).')}
+function fname(n){return (n||'preset').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'preset'}
+function dlPrst(spec){dlBlob(new Blob([buildPrst(spec)],{type:'application/octet-stream'}),fname(spec.name)+'.prst')}
+function summary(s){const on=MODULES.filter(m=>s.modules[m].on&&m!=='CAB'&&m!=='NR').map(m=>s.modules[m].fx);return on.join(' · ')+(s.shift?' · '+(s.shift>0?'+':'')+s.shift+' st':'')}
+function renderLib(){
+  const q=document.getElementById('q').value.toLowerCase();const box=document.getElementById('lib');box.innerHTML='';
+  const items=lib.filter(it=>!q||(it.spec.name+' '+summary(it.spec)+' '+(it.prompt||'')).toLowerCase().includes(q)).sort((a,b)=>b.updated-a.updated);
+  if(!items.length)box.append(el('p',{class:'dim'},lib.length?'Nada coincide con la búsqueda.':'Aún no tienes presets guardados. Crea uno y pulsa «Guardar en mis presets».'));
+  for(const it of items){
+    const act=el('div',{class:'act'},
+      el('button',{class:'b',on:{click:()=>{setCur(structuredClone(it.spec),it.id,it.prompt);show('editor')}}},'Abrir'),
+      el('button',{class:'b',on:{click:guard('descargar',()=>dlPrst(it.spec))}},'.prst'),
+      el('button',{class:'b',on:{click:()=>{const c=structuredClone(it);c.id=uid();c.spec.name=(it.spec.name.slice(0,12)+' 2').slice(0,15);c.updated=Date.now();lib.push(c);saveLib();renderLib()}}},'Duplicar'),
+      el('button',{class:'b d',on:{click:()=>{if(confirm('¿Borrar «'+it.spec.name+'»?')){lib=lib.filter(x=>x.id!==it.id);saveLib();renderLib()}}}},'Borrar'));
+    box.append(el('div',{class:'it'},el('span',{class:'nm'},it.spec.name),el('span',{class:'sm'},summary(it.spec)+(it.prompt?' — «'+it.prompt.slice(0,80)+'»':'')),act))}
+}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function saveCurrent(){
+  const now=Date.now();
+  if(curId&&lib.find(x=>x.id===curId)){const it=lib.find(x=>x.id===curId);it.spec=structuredClone(cur);it.updated=now}
+  else{curId=uid();lib.push({id:curId,spec:structuredClone(cur),prompt:curPrompt,created:now,updated:now})}
+  saveLib();renderLib();msg('edMsg','ok','Guardado en «Mis presets».')
+}
+document.getElementById('btnSave').onclick=guard('guardar',saveCurrent);
+document.getElementById('btnDl').onclick=guard('descargar .prst',()=>{step('descargar '+cur.name);dlPrst(cur)});
+document.getElementById('btnNew').onclick=()=>setCur(normalize({name:'Nuevo',modules:{}}).spec);
+async function readFiles(files,toLib){
+  let n=0;for(const f of files){lastFile={name:f.name,size:f.size,type:f.type};step('leer archivo '+f.name);const buf=await f.arrayBuffer();
+    if(/\.json$/i.test(f.name)){const data=JSON.parse(new TextDecoder().decode(buf));const arr=Array.isArray(data)?data:data.presets;if(!Array.isArray(arr))throw new Error('El .json no es una biblioteca de PocketHead');
+      for(const it of arr){const {spec}=normalize(it.spec||it);lib.push({id:uid(),spec,prompt:it.prompt||'',created:it.created||Date.now(),updated:Date.now()});n++}}
+    else{const spec=parsePrst(buf);if(toLib){lib.push({id:uid(),spec,prompt:'(importado de '+f.name+')',created:Date.now(),updated:Date.now()});n++}else{setCur(spec,null,'');n++}}}
+  if(toLib){saveLib();renderLib()}return n}
+document.getElementById('fOpen').onchange=guard('abrir .prst',async e=>{const n=await readFiles([...e.target.files].slice(0,1),false);msg('edMsg','ok','Abierto: '+cur.name);e.target.value=''});
+document.getElementById('fImp').onchange=guard('importar',async e=>{const n=await readFiles([...e.target.files],true);msg('libMsg','ok','Importados: '+n);e.target.value=''});
+document.getElementById('btnExp').onclick=guard('exportar',()=>dlBlob(new Blob([JSON.stringify({app:'PocketHead',version:VERSION,tuning,presets:lib},null,1)],{type:'application/json'}),'PocketHead_biblioteca_'+new Date().toISOString().slice(0,10)+'.json'));
+document.getElementById('q').oninput=renderLib;
+
+/* ===================== IA (Gemini) ===================== */
+let cfg=store.get('cfg',{apiKey:'',model:'gemini-flash-latest'});
+const KNOWN_MODELS=['gemini-flash-latest','gemini-flash-lite-latest','gemini-pro-latest','gemini-2.5-flash','gemini-2.5-flash-lite'];
+function renderModels(list){const s=document.getElementById('model');s.innerHTML='';const all=[...new Set([cfg.model,...(list||(cfg.models&&cfg.models.length?cfg.models:KNOWN_MODELS))])];all.forEach(m=>s.add(new Option(m,m,false,m===cfg.model)))}
+function systemPrompt(){
+  const fxTxt=m=>{const l=m==='CAB'?[]:m==='CLONE'?[]:fxList(m);return l.map(e=>e.n+' {'+e.p.map(([n,,a,b,d])=>n+':'+a+'..'+b+(d!==undefined?' def '+d:'')).join(', ')+'}').join('; ')};
+  const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));
+  return `Eres un experto en sonido de guitarra que diseña presets para el multiefectos Sonicake Pocket Master (firmware 1.3).
+Responde SOLO con un objeto JSON válido, sin texto fuera del JSON.
+
+AFINACIÓN DEL GUITARRISTA: ${tuningName(tuning)} = ${tuning.map(nn).join(' ')} (de 6.ª a 1.ª cuerda). Todos los presets parten de esta afinación.
+- Si pide otra afinación, otro tono, o una canción en concreto que suena en otra altura, calcula los semitonos de diferencia respecto a SU afinación y ponlos en "shift" (negativo = más grave, de -12 a 12). La app pondrá el Pitch en FX2 automáticamente; entonces no uses FX2 para otra cosa.
+- Si la afinación pedida tiene intervalos distintos entre cuerdas, la transposición solo iguala el tono: dilo en "explicacion".
+- La 6.ª cuerda está grave: con mucha ganancia recorta algo los graves en el EQ (100-125 Hz).
+
+MÓDULOS (claves exactas) y efectos permitidos con sus parámetros (nombre:mín..máx def valor):
+NR: ${fxTxt('NR')}
+FX1 (efecto antes del drive): ${fxTxt('FX1')}
+DRV (pedal): ${fxTxt('DRV')}
+AMP: ${fxTxt('AMP')}
+CAB: "fx" es el número de IR. Conocidos: ${Object.entries(cabs).map(([k,v])=>k+' = '+v).join('; ')}. Parámetro VOL 0..100.
+EQ: ${fxTxt('EQ')}
+FX2 (efecto 2, admite modulación, octavador, pitch…): ${fxTxt('FX2')}
+DLY: ${fxTxt('DLY')}  (Time en milisegundos)
+RVB: ${fxTxt('RVB')}
+CLONE: déjalo {"fx":0,"on":false}.
+
+Reglas: usa exactamente los nombres de efecto y parámetro de la lista; "on" true/false según si debe sonar; deja apagados (on:false) pero bien ajustados efectos útiles para alternar en directo cuando tenga sentido. "chain" es el orden de la señal con las 10 claves y CLONE al final (normalmente NR, FX1, FX2, DRV, AMP, CAB, EQ, DLY, RVB, CLONE; mueve FX1/FX2 si el estilo lo pide, p. ej. un wah antes del fuzz). Volumen del preset 0..100 (normal 50). Nombre en ASCII, máximo 15 caracteres.
+
+FORMATO:
+{"name":"...","volume":50,"shift":0,"chain":["NR","FX1","FX2","DRV","AMP","CAB","EQ","DLY","RVB","CLONE"],
+ "modules":{"NR":{"fx":"Gate","on":true,"params":{"THRE":20}}, "FX1":{...}, "DRV":{...}, "AMP":{...}, "CAB":{"fx":32,"on":true,"params":{"VOL":60}}, "EQ":{...}, "FX2":{...}, "DLY":{...}, "RVB":{...}, "CLONE":{"fx":0,"on":false,"params":{}}},
+ "explicacion":"2-4 frases en español: qué has montado y por qué, y qué efectos apagados puede encender."}`;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let progress=null; // función para mostrar el estado de los reintentos
+function fallbackModels(){
+  const pool=(cfg.models&&cfg.models.length?cfg.models:KNOWN_MODELS).filter(m=>(/flash/.test(m)&&!/preview|exp|thinking|omni|image|robotics|computer|nano/.test(m))||KNOWN_MODELS.includes(m));
+  const rank=m=>(/pro/.test(m)?3:/lite/.test(m)?1:/flash/.test(m)?0:2)+(/latest/.test(m)?0:0.5);
+  return [cfg.model,...pool.filter(m=>m!==cfg.model).sort((a,b)=>rank(a)-rank(b))].filter((m,i,a)=>a.indexOf(m)===i).slice(0,4);
+}
+async function geminiOnce(model,body){
+  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
+  step('llamada a Gemini ('+model+')');
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);
+  let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.apiKey},body:JSON.stringify(body),signal:ac.signal})}
+  catch(e){const err=new UserError(ac.signal.aborted?'Gemini tardó más de 60 s en responder':'Fallo de red ('+e.message+')');err.status=ac.signal.aborted?'timeout':'network';err.model=model;throw err}
+  finally{clearTimeout(to)}
+  const txt=await r.text();lastPartial='HTTP '+r.status+' ('+model+') '+txt.slice(0,2000);
+  if(!r.ok){let m=txt;try{m=JSON.parse(txt).error.message}catch(e){}
+    const e=new UserError(m);e.status=r.status;e.model=model;throw e}
+  return JSON.parse(txt);
+}
+let busy=false;
+async function gemini(userText){
+  if(busy)throw new UserError('Ya hay una petición a Gemini en marcha; espera a que termine.');
+  busy=true;try{return await geminiRun(userText)}finally{busy=false}
+}
+async function geminiRun(userText){
+  if(!cfg.apiKey)throw new UserError('Falta la clave de Gemini: ponla en Ajustes.');
+  const body={systemInstruction:{parts:[{text:systemPrompt()}]},contents:[{role:'user',parts:[{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
+  const models=fallbackModels();
+  lastOptions={model:cfg.model,modelos_de_reserva:models,apiKey:cfg.apiKey,peticion:userText.slice(0,500),afinacion:tuningName(tuning)};
+  let j=null,last=null,used=null;
+  outer: for(const model of models){
+    for(let attempt=1;attempt<=3;attempt++){
+      try{j=await geminiOnce(model,body);used=model;break outer}
+      catch(e){last=e;const st=e.status;
+        if(st===400||st===401||st===403)throw new UserError('Gemini rechazó la clave o la petición: '+e.message);
+        if(st==='network'||st==='timeout'){if(attempt<2){progress&&progress(model+': '+e.message+'; reintento…');await sleep(3000);continue}
+          progress&&progress(model+' no responde; pruebo otro modelo…');continue outer}
+        if(st===503||st===500||st===502||st===504){if(attempt<3){const w=attempt*4;progress&&progress(model+' está saturado; reintento en '+w+' s ('+attempt+'/2)…');await sleep(w*1000);continue}
+          progress&&progress(model+' sigue saturado; pruebo otro modelo…');continue outer}
+        if(st===429){progress&&progress(model+' sin cupo gratis ahora mismo; pruebo otro modelo…');continue outer}
+        if(st===404){progress&&progress(model+' no está en tu cuenta; pruebo otro…');continue outer}
+        throw e}
+    }
+  }
+  if(!j){const st=last&&last.status;
+    if(st===429)throw new UserError('Todos los modelos probados están sin cupo gratis ahora mismo. Espera un rato (el cupo diario se renueva a medianoche de California, las 9:00 en España).\n'+last.message);
+    if(st===404)throw new UserError('Ningún modelo probado existe en tu cuenta. En Ajustes pulsa «Cargar modelos de mi cuenta» y elige uno «flash».');
+    if(st==='network'||st==='timeout')throw new UserError('No hay conexión con Gemini: '+last.message+'.\n'+(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg/.test(navigator.userAgent)&&location.protocol==='file:'?'Estás en Safari abriendo la app como archivo: Safari suele bloquear o cortar estas conexiones. Ábrela con Google Chrome (con Chrome ya llegaste a Google).':'Comprueba tu conexión a internet y vuelve a probar.'));
+    throw new UserError('Gemini está saturado ahora mismo en todos los modelos probados ('+models.join(', ')+'). Es temporal: prueba en unos minutos.\n'+(last?last.message:''))}
+  const out=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+  if(!out)throw new Error('Gemini no devolvió respuesta ('+(j.candidates?.[0]?.finishReason||j.promptFeedback?.blockReason||'vacía')+')');
+  step('respuesta recibida de '+used);lastPartial=out;
+  const s=out.replace(/^```(json)?/m,'').replace(/```\s*$/m,'').trim();
+  let res;try{res=JSON.parse(s)}catch(e){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(s.slice(a,b+1));else throw new Error('La respuesta de Gemini no es JSON válido')}
+  res._model=used;return res;
+}
+document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
+  const text=document.getElementById('prompt').value.trim();if(!text){msg('genMsg','err','Escribe qué sonido quieres.');return}
+  const btn=document.getElementById('btnGen');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';msg('genMsg','info','Pidiendo el preset a Gemini…');progress=t=>msg('genMsg','info',t);
+  try{
+    const modify=document.getElementById('modCur').checked;
+    const req=modify?'Modifica este preset según la petición. Preset actual:\n'+JSON.stringify(cur)+'\n\nPetición: '+text:text;
+    const ai=await gemini(req);step('normalizar preset');
+    const {spec,warn}=normalize(ai);applyShift(spec,spec.shift);
+    setCur(spec,modify?curId:null,text);
+    msg('genMsg','ok','Preset «'+spec.name+'» creado con '+ai._model+'. Revísalo en el Editor.\n\n'+(ai.explicacion||'')+(warn.length?'\n\nAvisos: '+warn.join(' · '):''));
+    show('editor');msg('edMsg','ok',(ai.explicacion||'Preset creado.')+(warn.length?'\nAvisos: '+warn.join(' · '):''));
+  }catch(e){msg('genMsg','err',e.message);throw e}finally{btn.disabled=false;btn.textContent='Crear preset'}
+});
+
+/* ===================== Ajustes ===================== */
+document.getElementById('apiKey').value=cfg.apiKey;renderModels();
+document.getElementById('btnSaveCfg').onclick=()=>{cfg.apiKey=document.getElementById('apiKey').value.trim();cfg.model=document.getElementById('model').value;msg('cfgMsg',store.set('cfg',cfg)?'ok':'err',store.set('cfg',cfg)?'Ajustes guardados.':'No se pudieron guardar.')};
+document.getElementById('btnModels').onclick=guard('cargar modelos',async()=>{
+  const key=document.getElementById('apiKey').value.trim();if(!key){msg('cfgMsg','err','Primero pon la clave.');return}
+  step('listar modelos');const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json();
+  if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+  const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)&&!/image|tts|embed|audio|live/.test(m.name)).map(m=>m.name.replace('models/',''));
+  cfg.model=document.getElementById('model').value;cfg.models=list;store.set('cfg',cfg);renderModels(list.length?list:KNOWN_MODELS);msg('cfgMsg','ok','Modelos disponibles: '+list.length+'. Recomendado: uno «flash» (rápido y con más cupo gratis).')});
+document.getElementById('btnTest').onclick=guard('probar conexión',async()=>{cfg.apiKey=document.getElementById('apiKey').value.trim();cfg.model=document.getElementById('model').value;
+  msg('cfgMsg','info','Probando…');progress=t=>msg('cfgMsg','info',t);const r=await gemini('Devuelve un preset limpio sencillo llamado Test.');store.set('cfg',cfg);msg('cfgMsg','ok','Conexión correcta con '+r._model+'. (Preset de prueba: '+(r.name||'?')+')')});
+function renderCabs(){const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));document.getElementById('cabList').innerHTML=Object.entries(cabs).map(([k,v])=>'<div class="dim">IR '+k+' · '+v.replace(/</g,'&lt;')+'</div>').join('')}
+document.getElementById('btnCab').onclick=()=>{const n=clampInt(document.getElementById('cabNum').value,0,255),t=document.getElementById('cabName').value.trim();if(!t)return;const c=store.get('cabs',{});c[n]=t;store.set('cabs',c);renderCabs();renderEditor()};
+document.getElementById('btnReport').onclick=dlReport;
+document.getElementById('errDl').onclick=dlReport;document.getElementById('errX').onclick=()=>document.getElementById('errbar').classList.remove('on');
+
+/* ===================== Calculadora y navegación ===================== */
+document.getElementById('tunePreset').onchange=e=>{if(TUNINGS[e.target.value]){tuning=[...TUNINGS[e.target.value]];store.set('tuning',tuning);renderTuning()}};
+document.getElementById('btnCalc').onclick=()=>{const name=document.getElementById('targetTune').value;const r=compareTuning(TUNINGS[name]);
+  const det=r.off.map((o,i)=>(6-i)+'.ª '+nn(tuning[i])+'→'+nn(TUNINGS[name][i])+' ('+(o>0?'+':'')+o+')').join(' · ');
+  if(r.same){const box=document.getElementById('calcMsg');box.innerHTML='';const m=el('div',{class:'msg ok'},r.shift===0?'Es tu misma afinación: no hace falta transponer.':'Basta con transponer '+(r.shift>0?'+':'')+r.shift+' semitonos (mismas posiciones de acordes).\n'+det);box.append(m);
+    if(r.shift)box.append(el('div',{class:'btns'},el('button',{class:'b p',on:{click:()=>{applyShift(cur,r.shift);renderEditor();show('editor')}}},'Aplicar al preset del editor')))}
+  else msg('calcMsg','info','Las cuerdas no se mueven todas igual, así que el Pocket no puede imitarla exacta: el Pitch sube o baja todo a la vez.\n'+det+'\nPara igualar el tono de la 6.ª cuerda transpón '+(r.off[0]>0?'+':'')+r.off[0]+'; las formas de acorde cambiarán.')};
+function msg(id,kind,text){const b=document.getElementById(id);b.innerHTML='';if(text)b.append(el('div',{class:'msg '+kind},text))}
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(v==='biblio')renderLib()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+renderTuning();renderEditor();renderLib();renderCabs();
+if(/Safari/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|CriOS/.test(navigator.userAgent)&&location.protocol==='file:')document.getElementById('safariWarn').style.display='block';
+step('app lista');
+/* Instalación como app (PWA) y caché sin conexión; en archivo local (file://) no se usa */
+let installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;document.getElementById('installCard').style.display='block'});
+document.getElementById('btnInstall').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;document.getElementById('installCard').style.display='none'};
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>step('service worker registrado')).catch(e=>console.warn('Sin service worker:',e.message))}
+window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS};
+</script>
+</body>
+</html>
