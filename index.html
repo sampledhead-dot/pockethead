@@ -168,6 +168,15 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 <!-- AJUSTES -->
 <section class="view" id="v-ajustes">
   <div class="card">
+    <h2>IA que crea los presets</h2>
+    <div class="row">
+      <div><label>Usar</label><select id="provider"><option value="gemini">Google Gemini (gratis)</option><option value="claude">Claude de Anthropic (de pago, más rápido y fiable)</option></select></div>
+    </div>
+    <label style="margin-top:8px"><input type="checkbox" id="aiFallback" style="width:auto"> Si la IA elegida falla o no responde, probar con la otra (si tiene clave)</label>
+    <div class="btns"><button class="b p" id="btnSaveProv">Guardar</button></div>
+    <div id="provMsg"></div>
+  </div>
+  <div class="card">
     <h2>IA: Google Gemini (gratis)</h2>
     <p class="dim">Consigue una clave gratuita en <b>aistudio.google.com</b> → «Get API key». La clave se guarda solo en este navegador y se envía únicamente a Google. En el plan gratuito, Google puede usar las peticiones para mejorar sus productos.</p>
     <label>Clave de API de Gemini</label>
@@ -179,6 +188,20 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <p class="dim" id="safariWarn" style="display:none;color:#ffb36b">Estás usando Safari: para conectar con Gemini abriendo la app como archivo, usa mejor Google Chrome.</p>
     <div class="btns"><button class="b p" id="btnSaveCfg">Guardar ajustes</button><button class="b" id="btnTest">Probar conexión</button></div>
     <div id="cfgMsg"></div>
+  </div>
+  <div class="card">
+    <h2>IA: Claude de Anthropic (de pago)</h2>
+    <p class="dim">Necesitas tu propia clave de la API de Claude: entra en <b>platform.claude.com</b>, añade crédito en «Billing» y crea la clave en «API Keys». Se paga por uso y va <b>aparte</b> de la suscripción de la app de Claude. Un preset cuesta aproximadamente <span id="costTxt">0,1 céntimos con Haiku, 2 con Sonnet y 4 con Opus</span>. La clave se guarda solo en este dispositivo y se envía únicamente a Anthropic.</p>
+    <label>Clave de API de Claude</label>
+    <input type="password" id="claudeKey" placeholder="sk-ant-…" autocomplete="off">
+    <div class="row">
+      <div><label>Modelo</label><select id="claudeModel">
+        <option value="claude-haiku-5-5">Claude Haiku 5.5 · rápido y muy barato (recomendado)</option>
+        <option value="claude-sonnet-5-5">Claude Sonnet 5.5 · más fino</option>
+        <option value="claude-opus-5-5">Claude Opus 5.5 · el mejor, más caro</option></select></div>
+    </div>
+    <div class="btns"><button class="b p" id="btnSaveClaude">Guardar</button><button class="b" id="btnTestClaude">Probar conexión</button></div>
+    <div id="claudeMsg"></div>
   </div>
   <div class="card">
     <h2>Copia de tus ajustes (para no volver a poner la clave)</h2>
@@ -212,7 +235,7 @@ const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0
 </script>
 <script>
 'use strict';
-const VERSION='v1.5';
+const VERSION='v1.6';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -228,7 +251,7 @@ window.onerror=(m,src,l,c,e)=>{report('window.onerror',e||new Error(m+' @'+src+'
 window.addEventListener('unhandledrejection',ev=>report('unhandledrejection',ev.reason||new Error('promesa rechazada')));
 function buildReport(){
   const n=navigator,s=screen,mem=performance.memory?{usado:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize,limite:performance.memory.jsHeapSizeLimit}:'no disponible';
-  const opts=Object.assign({},lastOptions);if(opts.apiKey)opts.apiKey='(oculta)';
+  const opts=Object.assign({},lastOptions);if(opts.apiKey)opts.apiKey='(oculta)';if(opts.claudeKey)opts.claudeKey='(oculta)';
   const L=[];
   L.push('INFORME DE ERROR · PocketHead '+VERSION,'Fecha: '+stamp(),'Tiempo desde carga: '+((Date.now()-t0)/1000).toFixed(1)+' s','');
   L.push('== Error ==','Dónde: '+(lastErr?lastErr.where:'(sin error, informe manual)'),'Etapa: '+stage,'Mensaje: '+(lastErr?lastErr.msg:'-'),'Stack:',lastErr?lastErr.stack:'-','');
@@ -493,10 +516,10 @@ document.getElementById('btnDl').onclick=guard('descargar .prst',()=>{step('desc
 document.getElementById('btnNew').onclick=()=>setCur(normalize({name:'Nuevo',modules:{}}).spec,null,'',{inst});
 
 /* ---- Copias: ajustes (con la clave) y copia completa ---- */
-function settingsObj(withKey){const c=Object.assign({},cfg);if(!withKey)delete c.apiKey;
+function settingsObj(withKey){const c=Object.assign({},cfg);if(!withKey){delete c.apiKey;delete c.claudeKey}
   return {cfg:c,tuning:tuningFor('guitarra'),tuningBass:tuningFor('bajo'),inst,cabs:store.get('cabs',{})}}
 function applySettings(a){if(!a||typeof a!=='object')return false;let ch=[];
-  if(a.cfg){const k=a.cfg.apiKey;cfg=Object.assign({},cfg,a.cfg);if(!k)cfg.apiKey=cfg.apiKey||'';store.set('cfg',cfg);document.getElementById('apiKey').value=cfg.apiKey;renderModels();if(k)ch.push('clave');ch.push('modelo')}
+  if(a.cfg){const k=a.cfg.apiKey,ck=a.cfg.claudeKey,old=Object.assign({},cfg);cfg=Object.assign({},cfg,a.cfg);if(!k)cfg.apiKey=old.apiKey||'';if(!ck)cfg.claudeKey=old.claudeKey||'';if(ck)ch.push('clave de Claude');renderProvider();store.set('cfg',cfg);document.getElementById('apiKey').value=cfg.apiKey;renderModels();if(k)ch.push('clave');ch.push('modelo')}
   if(Array.isArray(a.tuning)){store.set('tuning',a.tuning);ch.push('afinación de guitarra')}
   if(Array.isArray(a.tuningBass)){store.set('tuningBass',a.tuningBass);ch.push('afinación de bajo')}
   if(a.cabs){store.set('cabs',Object.assign({},store.get('cabs',{}),a.cabs));renderCabs();ch.push('altavoces')}
@@ -585,9 +608,52 @@ async function geminiOnce(model,body){
   return JSON.parse(txt);
 }
 let busy=false;
+const PROV_NAME={gemini:'Gemini',claude:'Claude'};
+function providerOf(){return cfg.provider==='claude'?'claude':'gemini'}
+function hasKey(pv){return pv==='claude'?!!cfg.claudeKey:!!cfg.apiKey}
+/* Pide a la IA elegida (y, si está activado, a la otra cuando falla). Se llama «gemini» por compatibilidad. */
 async function gemini(userText,sys){
-  if(busy)throw new UserError('Ya hay una petición a Gemini en marcha; espera a que termine.');
-  busy=true;try{return await geminiRun(userText,sys)}finally{busy=false}
+  if(busy)throw new UserError('Ya hay una petición a la IA en marcha; espera a que termine.');
+  busy=true;try{
+    const first=providerOf(),other=first==='claude'?'gemini':'claude';
+    const order=[first];if(cfg.aiFallback&&hasKey(other))order.push(other);
+    let err=null;
+    for(const pv of order){
+      if(err)progress&&progress(PROV_NAME[order[0]]+' falló ('+String(err.message).split('\n')[0].slice(0,120)+'); pruebo con '+PROV_NAME[pv]+'…');
+      try{return pv==='claude'?await claudeRun(userText,sys):await geminiRun(userText,sys)}catch(e){err=e;step('falló '+pv+': '+e.message)}
+    }
+    throw err;
+  }finally{busy=false}
+}
+async function claudeRun(userText,sys){
+  if(!cfg.claudeKey)throw new UserError('Falta la clave de Claude: ponla en Ajustes.');
+  const model=cfg.claudeModel||'claude-haiku-5-5';
+  lastOptions={proveedor:'claude',model,peticion:userText.slice(0,500),afinacion:tuningName(tuning),instrumento:inst};
+  const body={model,max_tokens:4096,system:(sys||systemPrompt())+'\n\nIMPORTANTE: tu respuesta debe ser únicamente el objeto JSON, sin ``` ni texto alrededor.',messages:[{role:'user',content:userText}]};
+  let last=null;
+  for(let attempt=1;attempt<=3;attempt++){
+    step('llamada a Claude ('+model+')'+(attempt>1?' intento '+attempt:''));
+    const ac=new AbortController();const to=setTimeout(()=>ac.abort(),90000);let r,txt;
+    try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-api-key':cfg.claudeKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});txt=await r.text()}
+    catch(e){last=new UserError(ac.signal.aborted?'Claude tardó más de 90 s en responder':'Fallo de red con Claude ('+e.message+')');clearTimeout(to);
+      if(attempt<2){progress&&progress(last.message+'; reintento…');await sleep(3000);continue}throw last}
+    clearTimeout(to);lastPartial='HTTP '+r.status+' (claude '+model+') '+txt.slice(0,2000);
+    if(r.ok){const j=JSON.parse(txt);const out=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+      if(!out)throw new Error('Claude no devolvió texto ('+(j.stop_reason||'vacío')+')');
+      if(j.stop_reason==='max_tokens')console.warn('Claude cortó la respuesta por longitud');
+      step('respuesta recibida de '+model+(j.usage?' ('+j.usage.input_tokens+'+'+j.usage.output_tokens+' tokens)':''));lastPartial=out;
+      const s=out.replace(/^```(json)?/m,'').replace(/```\s*$/m,'').trim();
+      let res;try{res=JSON.parse(s)}catch(e){const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a>=0&&b>a)res=JSON.parse(s.slice(a,b+1));else throw new Error('La respuesta de Claude no es JSON válido')}
+      res._model=model;if(j.usage)res._usage=j.usage;return res}
+    let m=txt;try{m=JSON.parse(txt).error.message}catch(e){}
+    if(r.status===401||r.status===403)throw new UserError('Claude rechazó la clave: '+m+'\nRevisa que la copiaste entera (empieza por sk-ant-).');
+    if(r.status===400&&/credit|balance|billing/i.test(m))throw new UserError('Tu cuenta de la API de Claude no tiene crédito. Añádelo en platform.claude.com → Billing.\n'+m);
+    if(r.status===404)throw new UserError('Ese modelo de Claude no está disponible para tu clave: '+m+'\nPrueba otro en Ajustes.');
+    if(r.status===429||r.status===529||r.status>=500){last=new UserError('Claude '+(r.status===429?'ha llegado al límite de peticiones':'está saturado')+' ('+r.status+'): '+m);
+      if(attempt<3){const w=attempt*3;progress&&progress(last.message.split(':')[0]+'; reintento en '+w+' s…');await sleep(w*1000);continue}throw last}
+    throw new UserError('Claude respondió '+r.status+': '+m);
+  }
+  throw last;
 }
 async function geminiRun(userText,sys){
   if(!cfg.apiKey)throw new UserError('Falta la clave de Gemini: ponla en Ajustes.');
@@ -623,7 +689,7 @@ async function geminiRun(userText,sys){
 }
 document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
   const text=document.getElementById('prompt').value.trim();if(!text){msg('genMsg','err','Escribe qué sonido quieres.');return}
-  const btn=document.getElementById('btnGen');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';msg('genMsg','info','Pidiendo el preset a Gemini…');progress=t=>msg('genMsg','info',t);
+  const btn=document.getElementById('btnGen');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Creando…';msg('genMsg','info','Pidiendo el preset a '+PROV_NAME[providerOf()]+'…');progress=t=>msg('genMsg','info',t);
   try{
     const modify=document.getElementById('modCur').checked;
     const useInst=modify?curMeta.inst:inst;
@@ -637,6 +703,17 @@ document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
 });
 
 /* ===================== Ajustes ===================== */
+function renderProvider(){document.getElementById('provider').value=providerOf();document.getElementById('aiFallback').checked=!!cfg.aiFallback;
+  document.getElementById('claudeKey').value=cfg.claudeKey||'';document.getElementById('claudeModel').value=cfg.claudeModel||'claude-haiku-5-5'}
+renderProvider();
+document.getElementById('btnSaveProv').onclick=()=>{cfg.provider=document.getElementById('provider').value;cfg.aiFallback=document.getElementById('aiFallback').checked;const ok=store.set('cfg',cfg);updateNoKey();
+  msg('provMsg',ok?'ok':'err',ok?('Los presets los creará '+PROV_NAME[providerOf()]+'.'+(hasKey(providerOf())?'':' Falta poner su clave más abajo.')):'No se pudo guardar.')};
+document.getElementById('btnSaveClaude').onclick=()=>{cfg.claudeKey=document.getElementById('claudeKey').value.trim();cfg.claudeModel=document.getElementById('claudeModel').value;const ok=store.set('cfg',cfg);updateNoKey();
+  msg('claudeMsg',ok?'ok':'err',ok?'Guardado.'+(providerOf()==='claude'?'':' Para usarlo, elige «Claude» arriba en «IA que crea los presets».'):'No se pudo guardar.')};
+document.getElementById('btnTestClaude').onclick=guard('probar Claude',async()=>{cfg.claudeKey=document.getElementById('claudeKey').value.trim();cfg.claudeModel=document.getElementById('claudeModel').value;
+  msg('claudeMsg','info','Probando…');progress=t=>msg('claudeMsg','info',t);const t0=performance.now();
+  const r=await (async()=>{if(busy)throw new UserError('Ya hay una petición en marcha.');busy=true;try{return await claudeRun('Devuelve un preset limpio sencillo llamado Test.')}finally{busy=false}})();
+  store.set('cfg',cfg);updateNoKey();msg('claudeMsg','ok','Conexión correcta con '+r._model+' en '+((performance.now()-t0)/1000).toFixed(1)+' s.'+(r._usage?' Ha usado '+r._usage.input_tokens+' tokens de entrada y '+r._usage.output_tokens+' de salida.':''))});
 document.getElementById('apiKey').value=cfg.apiKey;renderModels();
 document.getElementById('btnSaveCfg').onclick=()=>{cfg.apiKey=document.getElementById('apiKey').value.trim();cfg.model=document.getElementById('model').value;const ok=store.set('cfg',cfg);updateNoKey();msg('cfgMsg',ok?'ok':'err',ok?'Ajustes guardados. Consejo: guarda también una «Copia de ajustes» por si cambias de navegador o de dispositivo.':'No se pudieron guardar.')};
 document.getElementById('btnModels').onclick=guard('cargar modelos',async()=>{
@@ -650,7 +727,7 @@ document.getElementById('btnTest').onclick=guard('probar conexión',async()=>{cf
 function renderCabs(){const cabs=Object.assign({},DEFAULT_CABS,store.get('cabs',{}));document.getElementById('cabList').innerHTML=Object.entries(cabs).map(([k,v])=>'<div class="dim">IR '+k+' · '+v.replace(/</g,'&lt;')+'</div>').join('')}
 document.getElementById('btnCab').onclick=()=>{const n=clampInt(document.getElementById('cabNum').value,0,255),t=document.getElementById('cabName').value.trim();if(!t)return;const c=store.get('cabs',{});c[n]=t;store.set('cabs',c);renderCabs();renderEditor()};
 document.getElementById('btnReport').onclick=dlReport;
-function updateNoKey(){document.getElementById('noKey').style.display=cfg.apiKey?'none':'block'}
+function updateNoKey(){document.getElementById('noKey').style.display=(cfg.apiKey||cfg.claudeKey)?'none':'block'}
 document.getElementById('goCfg').onclick=()=>show('ajustes');
 document.getElementById('btnCfgExp').onclick=guard('copia de ajustes',()=>{if(!cfg.apiKey&&!confirm('No hay clave guardada todavía. ¿Guardar la copia igualmente?'))return;
   dlBlob(new Blob([JSON.stringify({app:'PocketHead',tipo:'ajustes',version:VERSION,ajustes:settingsObj(true)},null,1)],{type:'application/json'}),'PocketHead_ajustes.json');msg('cfgBkMsg','ok','Copia guardada en Descargas: PocketHead_ajustes.json. Guárdala en un sitio privado.')});
