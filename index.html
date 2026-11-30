@@ -102,6 +102,22 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <div id="genMsg"></div>
   </div>
   <div class="card">
+    <h2>Emular un sonido desde audio</h2>
+    <p class="dim">Sube un audio (o graba tocando) con el sonido que quieres imitar. PocketHead lo analiza (ecualización, distorsión, delay, reverb, modulación y tono) y la IA crea el preset más parecido con los efectos del Pocket. Funciona mejor con la guitarra (o el bajo) sola: en una canción completa el resto de instrumentos confunde. Usa el instrumento elegido arriba.</p>
+    <div class="row">
+      <div><label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Subir audio o vídeo…<input type="file" id="fAudio" accept="audio/*,video/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff" hidden></label>
+        <button class="b" id="btnRec">● Grabar</button></div>
+    </div>
+    <p class="dim" id="auInfo">Ningún audio cargado.</p>
+    <div class="row">
+      <div style="flex:0 1 160px"><label>Empezar en (segundos)</label><input type="number" id="auStart" min="0" value="0"></div>
+      <div style="flex:0 1 160px"><label>Duración (3–30 s)</label><input type="number" id="auLen" min="3" max="30" value="20"></div>
+      <div><label>Detalles (opcional)</label><input type="text" id="auText" placeholder="p. ej. el sonido del solo, solo la guitarra rítmica, sin la reverb"></div>
+    </div>
+    <div class="btns"><button class="b p" id="btnAudio" disabled>Analizar y crear preset</button></div>
+    <div id="audioMsg"></div>
+  </div>
+  <div class="card">
     <h2 id="tuneTitle">Afinación de tu guitarra</h2>
     <div class="row">
       <div><label>Afinación predefinida</label><select id="tunePreset"></select></div>
@@ -235,7 +251,7 @@ const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0
 </script>
 <script>
 'use strict';
-const VERSION='v1.7';
+const VERSION='v1.8';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -606,7 +622,7 @@ function exhaustedUntil(){const v=Object.values(exhausted());return v.length?new
 async function geminiOnce(model,body){
   const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
   step('llamada a Gemini ('+model+')');
-  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),60000);
+  const ac=new AbortController();const to=setTimeout(()=>ac.abort(),body.contents[0].parts.length>1?120000:60000);
   let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.apiKey},body:JSON.stringify(body),signal:ac.signal})}
   catch(e){const err=new UserError(ac.signal.aborted?'Gemini tardó más de 60 s en responder':'Fallo de red ('+e.message+')');err.status=ac.signal.aborted?'timeout':'network';err.model=model;throw err}
   finally{clearTimeout(to)}
@@ -620,7 +636,7 @@ const PROV_NAME={gemini:'Gemini',claude:'Claude'};
 function providerOf(){return cfg.provider==='claude'?'claude':'gemini'}
 function hasKey(pv){return pv==='claude'?!!cfg.claudeKey:!!cfg.apiKey}
 /* Pide a la IA elegida (y, si está activado, a la otra cuando falla). Se llama «gemini» por compatibilidad. */
-async function gemini(userText,sys){
+async function gemini(userText,sys,opts){
   if(busy)throw new UserError('Ya hay una petición a la IA en marcha; espera a que termine.');
   busy=true;try{
     const first=providerOf(),other=first==='claude'?'gemini':'claude';
@@ -629,7 +645,7 @@ async function gemini(userText,sys){
     let err=null;
     for(const pv of order){
       if(err)progress&&progress(PROV_NAME[order[0]]+' falló ('+String(err.message).split('\n')[0].slice(0,120)+'); pruebo con '+PROV_NAME[pv]+'…');
-      try{const r=pv==='claude'?await claudeRun(userText,sys):await geminiRun(userText,sys);Object.assign(lastOptions,info);return r}catch(e){err=e;step('falló '+pv+': '+e.message.split('\n')[0])}
+      try{const r=pv==='claude'?await claudeRun(opts&&opts.parts?userText+'\n\n(No puedes oír el audio: básate en el análisis.)':userText,sys):await geminiRun(userText,sys,opts&&opts.parts);if(pv==='claude'&&opts&&opts.parts)r._heard=false;Object.assign(lastOptions,info);return r}catch(e){err=e;step('falló '+pv+': '+e.message.split('\n')[0])}
     }
     Object.assign(lastOptions,info);
     if(order.length===1&&!hasKey(other))err.message+='\n\nConsejo: en Ajustes puedes poner también la clave de '+PROV_NAME[other]+' para que PocketHead la use cuando '+PROV_NAME[first]+' falle'+(first==='gemini'?'':' (Gemini es gratis)')+'. Recuerda que cada app (web, escritorio, Android) guarda sus ajustes por separado: usa «Copia de ajustes» para pasarlos.';
@@ -667,9 +683,9 @@ async function claudeRun(userText,sys){
   }
   throw last;
 }
-async function geminiRun(userText,sys){
+async function geminiRun(userText,sys,extraParts){
   if(!cfg.apiKey)throw new UserError('Falta la clave de Gemini: ponla en Ajustes.');
-  const body={systemInstruction:{parts:[{text:sys||systemPrompt()}]},contents:[{role:'user',parts:[{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
+  const body={systemInstruction:{parts:[{text:sys||systemPrompt()}]},contents:[{role:'user',parts:[...(extraParts||[]),{text:userText}]}],generationConfig:{responseMimeType:'application/json',temperature:0.7}};
   const models=fallbackModels();
   if(!models.length){const u=exhaustedUntil();throw new UserError('Gemini: has gastado el cupo gratis de hoy en todos los modelos'+(u?' (vuelve a haber hacia las '+u.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+')':'')+'.')}
   lastOptions={model:cfg.model,modelos_de_reserva:models,apiKey:cfg.apiKey,peticion:userText.slice(0,500),afinacion:tuningName(tuning),instrumento:inst};
@@ -713,6 +729,173 @@ document.getElementById('btnGen').onclick=guard('crear preset',async()=>{
     msg('genMsg','ok','Preset «'+spec.name+'» creado con '+ai._model+'. Revísalo en el Editor.\n\n'+(ai.explicacion||'')+(warn.length?'\n\nAvisos: '+warn.join(' · '):''));
     show('editor');msg('edMsg','ok',(ai.explicacion||'Preset creado.')+(warn.length?'\nAvisos: '+warn.join(' · '):''));
   }catch(e){msg('genMsg','err',e.message);throw e}finally{btn.disabled=false;btn.textContent='Crear preset'}
+});
+
+/* ===================== v1.8: emular un sonido desde audio ===================== */
+let audioSrc=null; /* {name,size,type,buffer:AudioBuffer} */
+let recState=null;
+function fmtT(s){s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+async function decodeAudio(arrayBuf){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new UserError('Este navegador no puede leer audio.');
+  const ctx=new AC();try{return await new Promise((ok,ko)=>{const p=ctx.decodeAudioData(arrayBuf,ok,ko);if(p&&p.then)p.then(ok,ko)})}
+  catch(e){throw new UserError('No se pudo leer ese archivo de audio (formato no compatible o dañado). Prueba con WAV, MP3, M4A u OGG.')}
+  finally{try{ctx.close()}catch(e){}}
+}
+async function setAudioSource(name,size,type,arrayBuf){
+  lastFile={name,size,type};step('leer audio '+name);
+  const b=await decodeAudio(arrayBuf);audioSrc={name,size,type,buffer:b};
+  const st=document.getElementById('auStart'),ln=document.getElementById('auLen');
+  st.max=Math.max(0,Math.floor(b.duration-1));if(+st.value>b.duration-1)st.value=0;
+  ln.value=Math.min(20,Math.max(3,Math.floor(b.duration)));
+  document.getElementById('auInfo').textContent=name+' · '+fmtT(b.duration)+' · '+b.numberOfChannels+' canal(es)';
+  document.getElementById('btnAudio').disabled=false;msg('audioMsg','','');
+}
+/* Recorta y pasa a mono a la frecuencia pedida */
+async function segment(buf,start,len,rate){
+  start=Math.max(0,Math.min(start,buf.duration-0.5));len=Math.max(1,Math.min(len,30,buf.duration-start));
+  const n=Math.ceil(len*rate);const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OC(1,n,rate);const src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0,start,len);
+  const r=await oc.startRendering();return {x:r.getChannelData(0),rate,start,len};
+}
+function fftMag(re){/* FFT real radix-2 en sitio; devuelve magnitudes 0..N/2 */
+  const N=re.length,im=new Float32Array(N);
+  for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const t=re[i];re[i]=re[j];re[j]=t}}
+  for(let len=2;len<=N;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+    for(let i=0;i<N;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2;const tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;
+      re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}
+  const m=new Float32Array(N/2+1);for(let k=0;k<=N/2;k++)m[k]=Math.hypot(re[k],im[k]);return m;
+}
+const db=x=>20*Math.log10(Math.max(x,1e-9));
+function median(a){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]}
+function pct(a,p){if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]}
+/* Análisis del fragmento (16 kHz mono). Devuelve números que entiende la IA. */
+function analyzeAudio(x,rate,stereo){
+  const N=x.length;let peak=0,sum=0;for(let i=0;i<N;i++){const a=Math.abs(x[i]);if(a>peak)peak=a;sum+=x[i]*x[i]}
+  const rms=Math.sqrt(sum/N);
+  /* envolvente a 1 kHz (ventanas de 1 ms) */
+  const W=Math.round(rate/1000),E=Math.floor(N/W),env=new Float32Array(E);
+  for(let i=0;i<E;i++){let s=0;for(let j=0;j<W;j++){const v=x[i*W+j];s+=v*v}env[i]=Math.sqrt(s/W)}
+  const envDb=Array.from(env,db);
+  const loud=pct(envDb,0.9),floor=pct(envDb,0.1);
+  /* espectro medio y por tramos */
+  const F=2048,H=1024,bands=[[40,100],[100,250],[250,800],[800,2000],[2000,5000],[5000,8000]],be=new Float64Array(6);
+  const cents=[],flats=[],frameDb=[];const win=new Float32Array(F);for(let i=0;i<F;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(F-1));
+  const binHz=rate/F;
+  for(let o=0;o+F<=N;o+=H){const re=new Float32Array(F);let e=0;for(let i=0;i<F;i++){re[i]=x[o+i]*win[i];e+=x[o+i]*x[o+i]}
+    const fdb=db(Math.sqrt(e/F));frameDb.push(fdb);if(fdb<loud-30){cents.push(null);continue}
+    const m=fftMag(re);let num=0,den=0,lg=0,ar=0,cnt=0;
+    for(let k=1;k<m.length;k++){const f=k*binHz,p=m[k]*m[k];num+=f*p;den+=p;
+      for(let b=0;b<6;b++)if(f>=bands[b][0]&&f<bands[b][1])be[b]+=p;
+      if(f>=1000&&f<5000){lg+=Math.log(p+1e-12);ar+=p;cnt++}}
+    cents.push(den?num/den:null);if(cnt)flats.push(Math.exp(lg/cnt)/(ar/cnt+1e-12))}
+  const tot=be.reduce((a,b)=>a+b,0)||1;const bandPct=Array.from(be,v=>Math.round(1000*v/tot)/10);
+  const cv=cents.filter(c=>c!==null);const centroid=median(cv);
+  /* modulación del filtro (wah/phaser): espectro de la serie del centroide */
+  const fr=rate/H;let wah=null;
+  if(cv.length>24){const s=cents.map(c=>c===null?centroid:c);const mean=s.reduce((a,b)=>a+b,0)/s.length;let best=0,bf=0;
+    for(let f=0.8;f<=6;f+=0.05){let re=0,im=0;for(let i=0;i<s.length;i++){const ph=2*Math.PI*f*i/fr;re+=(s[i]-mean)*Math.cos(ph);im+=(s[i]-mean)*Math.sin(ph)}const a=Math.hypot(re,im)/s.length;if(a>best){best=a;bf=f}}
+    const sd=Math.sqrt(s.reduce((a,b)=>a+(b-mean)*(b-mean),0)/s.length);wah={velocidad_hz:+bf.toFixed(2),fuerza:+(2*best/(sd||1)).toFixed(2),variacion_centroide_hz:Math.round(sd)}}
+  /* envolvente suave: ventana de 20 ms cada 5 ms (200 Hz) */
+  const HS=Math.round(rate*0.005),WS=Math.round(rate*0.02),E5=Math.max(0,Math.floor((N-WS)/HS));const ev=new Float32Array(E5);
+  for(let i=0;i<E5;i++){let s=0;const o=i*HS;for(let j=0;j<WS;j+=2){const v=x[o+j];s+=v*v}ev[i]=Math.sqrt(2*s/WS)}
+  const evDb=Array.from(ev,db);
+  /* trémolo: modulación de la envolvente en partes sostenidas */
+  let trem=null;{const seg=evDb.filter(v=>v>loud-18);if(seg.length>300){const mean=seg.reduce((a,b)=>a+b,0)/seg.length;let best=0,bf=0;
+    for(let f=2.5;f<=12;f+=0.1){let re=0,im=0;for(let i=0;i<seg.length;i++){const ph=2*Math.PI*f*i/200;re+=(seg[i]-mean)*Math.cos(ph);im+=(seg[i]-mean)*Math.sin(ph)}const a=2*Math.hypot(re,im)/seg.length;if(a>best){best=a;bf=f}}
+    trem={velocidad_hz:+bf.toFixed(1),profundidad_db:+best.toFixed(1)}}}
+  /* delay: autocorrelación de los ataques (subidas de la envolvente), 80–1000 ms */
+  let delay=null;{const on=new Float32Array(E5);for(let i=1;i<E5;i++){const d=evDb[i]-evDb[i-1];on[i]=d>0&&evDb[i]>loud-40?d:0}
+    const m=on.reduce((a,b)=>a+b,0)/(E5||1);const d=Array.from(on,v=>v-m);let r0=0;for(const v of d)r0+=v*v;
+    const ac=[];for(let L=16;L<=Math.min(200,E5/2);L++){let r=0;for(let i=0;i+L<E5;i++)r+=d[i]*d[i+L];ac.push([L*5,r/(r0||1)])}
+    const peaks=ac.filter((v,i)=>i>0&&i<ac.length-1&&v[1]>ac[i-1][1]&&v[1]>=ac[i+1][1]&&v[1]>0.08).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    delay={repeticiones_ms:peaks.map(v=>v[0]),fuerza:peaks.map(v=>+v[1].toFixed(2)),nota:'puede ser un delay o el propio ritmo de lo que se toca: si hay varias, las que no encajan con el pulso suelen ser el delay'}}
+  /* caída tras los golpes: dB por segundo en los 400 ms siguientes a cada pico (menos caída = más sustain o reverb) */
+  const slopes=[],tails=[];for(let i=10;i<E5-90;i++){if(evDb[i]>loud-8&&evDb[i]===Math.max(...evDb.slice(i-10,i+11))){
+    let k=i+1,stop=Math.min(E5-1,i+400);for(;k<stop;k++){if(evDb[k]>evDb[k-1]+3)break;if(evDb[k]<=evDb[i]-20){tails.push((k-i)*5);break}}
+    const end=Math.min(k,i+80);if(end-i>=30)slopes.push((evDb[i]-evDb[end])/((end-i)*0.005));i+=20}}
+  /* tono: YIN simplificado a 8 kHz en tramos con señal */
+  const x8=[];for(let i=0;i+1<N;i+=2)x8.push((x[i]+x[i+1])/2);const R8=rate/2,FW=1024,tmax=Math.floor(R8/38),tmin=Math.floor(R8/1100);
+  const f0s=[],pcw=new Float64Array(12);
+  for(let o=0;o+FW+tmax<x8.length;o+=256){let e=0;for(let i=0;i<FW;i++)e+=x8[o+i]*x8[o+i];if(db(Math.sqrt(e/FW))<loud-20)continue;
+    const dd=new Float64Array(tmax+1);let run=0,bt=-1;
+    for(let t=1;t<=tmax;t++){let s=0;for(let i=0;i<FW;i+=2){const v=x8[o+i]-x8[o+i+t];s+=v*v}run+=s;dd[t]=s*t/(run||1);if(t>=tmin&&bt<0&&dd[t]<0.15&&t>2&&dd[t]<dd[t-1]&&(t===tmax||true)){}}
+    for(let t=tmin;t<tmax;t++){if(dd[t]<0.15&&dd[t]<=dd[t+1]){bt=t;break}}
+    if(bt>0){const f=R8/bt;f0s.push(f);const midi=69+12*Math.log2(f/440);pcw[((Math.round(midi)%12)+12)%12]+=Math.sqrt(e)}}
+  let tono=null;
+  if(f0s.length>10){const maj=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],min=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+    const corr=(a,b)=>{const ma=a.reduce((s,v)=>s+v,0)/12,mb=b.reduce((s,v)=>s+v,0)/12;let n=0,da=0,dbb=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;dbb+=(b[i]-mb)**2}return n/Math.sqrt(da*dbb||1)};
+    let best=-2,key='';for(let k=0;k<12;k++){const rot=i=>pcw[(i+k)%12];const a=Array.from({length:12},(_,i)=>rot(i));
+      const cM=corr(a,maj),cm=corr(a,min);if(cM>best){best=cM;key=NOTES[k]+' mayor'}if(cm>best){best=cm;key=NOTES[k]+' menor'}}
+    const low=pct(f0s,0.05),midiLow=Math.round(69+12*Math.log2(low/440));
+    tono={tonalidad_probable:key,confianza:+best.toFixed(2),nota_mas_grave:nn(midiLow),nota_mas_grave_hz:Math.round(low),nota_central:nn(Math.round(69+12*Math.log2(median(f0s)/440)))}}
+  return {
+    duracion_s:+(N/rate).toFixed(1),
+    nivel_rms_dbfs:+db(rms).toFixed(1),pico_dbfs:+db(peak).toFixed(1),
+    factor_cresta_db:+(db(peak)-db(rms)).toFixed(1),
+    rango_dinamico_db:+(loud-floor).toFixed(1),ruido_de_fondo_db_relativo:+(floor-loud).toFixed(1),
+    reparto_espectral_pct:{'40-100Hz':bandPct[0],'100-250Hz':bandPct[1],'250-800Hz':bandPct[2],'800-2000Hz':bandPct[3],'2-5kHz':bandPct[4],'5-8kHz':bandPct[5]},
+    centroide_hz:centroid?Math.round(centroid):null,
+    planitud_1_5kHz:flats.length?+median(flats).toFixed(3):null,
+    caida_tras_golpes_db_por_s:slopes.length?Math.round(median(slopes)):null,
+    cola_hasta_menos20db_ms:tails.length>=2?median(tails):null,
+    delay,tremolo:trem,filtro_modulado:wah,
+    estereo:stereo,tono
+  };
+}
+function stereoInfo(buf,start,len){if(buf.numberOfChannels<2)return {canales:1};
+  const L=buf.getChannelData(0),R=buf.getChannelData(1),a=Math.floor(start*buf.sampleRate),b=Math.min(L.length,a+Math.floor(len*buf.sampleRate));
+  let lr=0,ll=0,rr=0,side=0,mid=0;for(let i=a;i<b;i+=4){lr+=L[i]*R[i];ll+=L[i]*L[i];rr+=R[i]*R[i];const m=(L[i]+R[i])/2,s=(L[i]-R[i])/2;mid+=m*m;side+=s*s}
+  return {canales:2,correlacion_LR:+(lr/Math.sqrt(ll*rr||1)).toFixed(2),lados_vs_centro_db:+(db(Math.sqrt(side))-db(Math.sqrt(mid))).toFixed(1)}}
+function wavB64(x,rate){const n=x.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(x[i]));const g=pk>0.99?0.99/pk:1;
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(x[i]*g*32767))),true);
+  const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function analysisText(a){const L=[];
+  L.push('Nivel '+a.nivel_rms_dbfs+' dBFS, factor de cresta '+a.factor_cresta_db+' dB'+(a.factor_cresta_db<10?' (muy comprimido o saturado)':a.factor_cresta_db>16?' (dinámico, poco saturado)':''));
+  const r=a.reparto_espectral_pct;L.push('Graves '+(r['40-100Hz']+r['100-250Hz']).toFixed(0)+' % · medios '+(r['250-800Hz']+r['800-2000Hz']).toFixed(0)+' % · agudos '+(r['2-5kHz']+r['5-8kHz']).toFixed(0)+' % · brillo (centroide) '+(a.centroide_hz||'?')+' Hz');
+  if(a.caida_tras_golpes_db_por_s!=null)L.push('Caída tras las notas: '+a.caida_tras_golpes_db_por_s+' dB/s'+(a.caida_tras_golpes_db_por_s<15?' (mucho sustain o reverb)':a.caida_tras_golpes_db_por_s>60?' (seco y corto)':''));
+  if(a.delay&&a.delay.repeticiones_ms.length)L.push('Repeticiones a '+a.delay.repeticiones_ms.join(', ')+' ms (delay o el propio ritmo)');
+  if(a.tremolo&&a.tremolo.profundidad_db>=2)L.push('Variación de volumen a '+a.tremolo.velocidad_hz+' Hz ('+a.tremolo.profundidad_db+' dB): posible trémolo');
+  if(a.filtro_modulado&&a.filtro_modulado.fuerza>1.2)L.push('El brillo oscila a '+a.filtro_modulado.velocidad_hz+' Hz: posible wah, phaser o filtro');
+  if(a.tono)L.push('Tonalidad probable '+a.tono.tonalidad_probable+' · nota más grave '+a.tono.nota_mas_grave);
+  if(a.estereo&&a.estereo.canales===2)L.push('Estéreo: correlación '+a.estereo.correlacion_LR+(a.estereo.correlacion_LR<0.6?' (ancho: chorus, ping-pong o doble toma)':''));
+  return L.join('\n')}
+document.getElementById('fAudio').onchange=guard('cargar audio',async e=>{const f=e.target.files[0];if(!f)return;msg('audioMsg','info','Leyendo el audio…');
+  if(f.size>200*1024*1024)throw new UserError('El archivo es muy grande (más de 200 MB). Recórtalo antes.');
+  await setAudioSource(f.name,f.size,f.type,await f.arrayBuffer());e.target.value=''});
+document.getElementById('btnRec').onclick=guard('grabar',async()=>{const b=document.getElementById('btnRec');
+  if(recState){recState.rec.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder)throw new UserError('Este navegador no permite grabar.');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const rec=new MediaRecorder(stream);const chunks=[];rec.ondataavailable=ev=>chunks.push(ev.data);
+  rec.onstop=guard('grabar',async()=>{stream.getTracks().forEach(t=>t.stop());const t0=recState.t0;recState=null;b.textContent='● Grabar';
+    const blob=new Blob(chunks,{type:rec.mimeType||'audio/webm'});await setAudioSource('grabación '+new Date().toLocaleTimeString('es-ES'),blob.size,blob.type,await blob.arrayBuffer())});
+  rec.start();recState={rec,t0:Date.now()};b.textContent='■ Parar';msg('audioMsg','info','Grabando… toca la parte que quieres emular (máximo 30 s útiles) y pulsa «Parar».')});
+document.getElementById('btnAudio').onclick=guard('emular desde audio',async()=>{
+  if(!audioSrc){msg('audioMsg','err','Primero sube o graba un audio.');return}
+  const btn=document.getElementById('btnAudio');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Analizando…';progress=t=>msg('audioMsg','info',t);
+  try{
+    const start=+document.getElementById('auStart').value||0,len=Math.min(30,Math.max(3,+document.getElementById('auLen').value||20));
+    step('analizar audio '+start+'s +'+len+'s');msg('audioMsg','info','Analizando el sonido…');
+    const sg=await segment(audioSrc.buffer,start,len,16000);
+    const a=analyzeAudio(sg.x,16000,stereoInfo(audioSrc.buffer,sg.start,sg.len));lastPartial=JSON.stringify(a);
+    const extra=document.getElementById('auText').value.trim();const tu=tuningFor(inst);
+    const pv=providerOf();
+    const text='Emula en el Pocket Master el sonido de '+(inst==='bajo'?'bajo':'guitarra')+' de este audio'+(extra?' ('+extra+')':'')+'.\n'+
+      'El músico toca con '+tuningName(tu)+' = '+tu.map(nn).join(' ')+'. Si el audio suena en otro tono o afinación, propón "shift" en semitonos solo si hace falta para tocarlo igual (y explícalo).\n'+
+      'Análisis medido por la app del fragmento (16 kHz, mono salvo el dato de estéreo):\n'+JSON.stringify(a)+'\n'+
+      'Guía: factor de cresta bajo (<10 dB) y mucha energía 2-5 kHz = mucha distorsión o compresión; poca caída tras los golpes (dB/s bajos) y cola larga = reverb o mucho sustain; repeticiones a X ms que no encajan con el pulso = delay (Time≈X); variación de volumen periódica = trémolo; brillo que oscila = wah/phaser automático. Si en el audio hay más instrumentos, céntrate en '+(inst==='bajo'?'el bajo':'la guitarra')+'.\n'+
+      'Además de los campos habituales, añade "detectado": una frase con lo que crees que suena (efectos, tipo de ampli) y "confianza": "alta", "media" o "baja".';
+    const parts=[{inline_data:{mime_type:'audio/wav',data:wavB64(sg.x,16000)}}];
+    msg('audioMsg','info',analysisText(a)+'\n\nPidiendo el preset a '+PROV_NAME[pv]+(pv==='claude'?' (Claude recibe el análisis; no escucha el audio)':' (escucha el audio y recibe el análisis)')+'…');
+    btn.innerHTML='<span class="spin"></span>Creando…';
+    const ai=await gemini(text,systemPrompt(inst),{parts});step('normalizar preset');
+    const {spec,warn}=normalize(ai);applyShift(spec,spec.shift);
+    setCur(spec,null,'Desde audio: '+audioSrc.name+(extra?' — '+extra:''),{inst,estilo:cleanTag(ai.estilo||''),banda:cleanTag(ai.banda||'')});
+    const res='Preset «'+spec.name+'» creado con '+ai._model+(ai._heard===false?' (solo con el análisis)':'')+'.\n'+(ai.detectado?'Lo que ha reconocido: '+ai.detectado+(ai.confianza?' (confianza '+ai.confianza+')':'')+'\n':'')+'\n'+(ai.explicacion||'')+(warn.length?'\n\nAvisos: '+warn.join(' · '):'')+'\n\nMedido en el audio:\n'+analysisText(a);
+    msg('audioMsg','ok',res);show('editor');msg('edMsg','ok',res);
+  }catch(e){msg('audioMsg','err',e.message);throw e}finally{btn.disabled=false;btn.textContent='Analizar y crear preset'}
 });
 
 /* ===================== Ajustes ===================== */
@@ -782,6 +965,7 @@ let installEv=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;document.getElementById('installCard').style.display='block'});
 document.getElementById('btnInstall').onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(e){}installEv=null;document.getElementById('installCard').style.display='none'};
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>step('service worker registrado')).catch(e=>console.warn('Sin service worker:',e.message))}
+window.PH_AUDIO={analyzeAudio,segment,wavB64,analysisText,setAudioSource};
 window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS,switchInst,guessInst};
 </script>
 </body>

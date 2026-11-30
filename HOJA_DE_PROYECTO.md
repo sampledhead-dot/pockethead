@@ -10,7 +10,15 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - Subir una versión nueva = commit en `main` de `pockethead`; subir también `C` en `sw.js` y `VERSION` en `index.html`. Las apps instaladas (Windows, Mac y Android) la descargan solas.
 - Sin sh-core todavía: no aparece en «Enviar a…» ni en «Copia de tus datos» de las demás apps. Su biblioteca se exporta e importa en `.json` desde la propia app.
 
-## Funciones (v1.7)
+## Funciones (v1.8)
+- **Emular un sonido desde audio (v1.8):** tarjeta en Crear. Se sube un audio o vídeo, o se graba con el micrófono (MediaRecorder sin cancelación de eco ni control de ganancia), y se elige el inicio y la duración (3–30 s). Se recorta y se pasa a mono a 16 kHz (OfflineAudioContext) y `analyzeAudio()` mide en el dispositivo:
+  - nivel y factor de cresta (distorsión o compresión);
+  - reparto espectral en 6 bandas, centroide y planitud entre 1 y 5 kHz;
+  - caída en dB/s tras los golpes y cola hasta −20 dB (reverb o sustain);
+  - repeticiones de los ataques entre 80 y 1000 ms (delay o ritmo);
+  - trémolo de 2,5 a 12 Hz y filtro modulado de 0,8 a 6 Hz (wah o phaser);
+  - estéreo (correlación L/R) y tono con YIN a 8 kHz: tonalidad (Krumhansl) y nota más grave.
+  **Gemini** recibe el WAV de 16 kHz (`inline_data`) más el análisis. **Claude** recibe solo el análisis («no puedes oír el audio»). La IA devuelve además `detectado` y `confianza`. Probado con señales sintéticas: detecta el delay de 350 ms frente al ritmo de 600 ms, el trémolo de 5 Hz, la distorsión (cresta de 2,5 dB frente a 13) y Re mayor con D2 como nota más grave. Con música real no se ha probado.
 - **Respaldo automático (v1.7):** «Si la IA elegida falla, probar con la otra» viene **activado por defecto** (`cfg.aiFallback !== false`). En la v1.6 venía desactivado y el usuario, con la clave de Claude puesta y probada en Android, se quedó sin preset cuando Gemini agotó el cupo.
 - **Cupo diario de Gemini (v1.7):** ante un 429 «per day», el modelo se guarda en `pockethead.agotados` hasta la hora que indica Google (RetryInfo o «retry in…») y se salta en las peticiones siguientes. Si no queda ningún modelo con cupo, falla al momento (o pasa a Claude) diciendo a qué hora vuelve.
 - El informe incluye `proveedor`, `usar_la_otra_si_falla`, `clave_gemini`, `clave_claude` (sí o no, nunca la clave) y `modelo_claude`. Si falla y no hay otra clave, el mensaje lo aconseja y recuerda que cada app guarda sus ajustes por separado.
@@ -47,6 +55,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - No abrir IndexedDB con versión fija (regla de SH-apps). PocketHead usa `localStorage` con claves `pockethead.*`.
 
 ## Límites conocidos
+- Emular desde audio: con una canción entera el resto de instrumentos confunde el análisis; un ritmo regular puede parecer un delay; el audio gasta más cupo de Gemini que el texto.
 - No se conoce ningún número de IR de altavoz de bajo: los presets de bajo salen con CAB apagado. Exportar el preset de fábrica «Basic Bass» lo resolvería.
 - **Safari con file://** cortó la llamada a Gemini en el iMac; con **Chrome** sí llega. Recomendado: Chrome.
 - **No envía al Pocket** por USB ni Bluetooth: el protocolo no está descifrado. Hace falta una captura (USBPcap en Windows o registro HCI de Bluetooth en Android).
@@ -56,6 +65,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **v1.8** (30/11/2026): «Emular un sonido desde audio» (subir o grabar, análisis propio y Gemini escuchando el fragmento). Pendiente: recibir audio desde SampledHead Editor (stems) con «Enviar a…»; exige integrar sh-core.
 - **v1.7** (28/11/2026): uso de la otra IA activado por defecto, modelos de Gemini sin cupo diario recordados hasta que se renueva y más datos en el informe (informe de Android: Gemini 429 «20 peticiones al día» en todos los modelos, sin pasar a Claude).
 - **v1.6** (28/11/2026): Claude como segunda IA, opcional y con la clave del usuario (Gemini tardaba y a veces no conectaba), y uso de la otra IA si la elegida falla.
 - **v1.5** (28/11/2026): pestañas Guitarra y Bajo con afinación propia (bajo estándar por defecto), biblioteca por instrumento, estilo y banda, clasificación con IA de los presets antiguos, copia de ajustes con la clave y copia completa con los ajustes.
