@@ -65,6 +65,7 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **26.12.0** (01-12-2026): **versión común de Sampled Head.** Todas las apps (web, escritorio, plataforma, Android y portal) llevan el mismo número AA.MM.N y avanza en todas con cada entrega (`SH-apps/scripts/version.py --next`). Los plugins VST y MPC siguen con su número.
 - **v1.8** (30/11/2026): «Emular un sonido desde audio» (subir o grabar, análisis propio y Gemini escuchando el fragmento). Pendiente: recibir audio desde SampledHead Editor (stems) con «Enviar a…»; exige integrar sh-core.
 - **v1.7** (28/11/2026): uso de la otra IA activado por defecto, modelos de Gemini sin cupo diario recordados hasta que se renueva y más datos en el informe (informe de Android: Gemini 429 «20 peticiones al día» en todos los modelos, sin pasar a Claude).
 - **v1.6** (28/11/2026): Claude como segunda IA, opcional y con la clave del usuario (Gemini tardaba y a veces no conectaba), y uso de la otra IA si la elegida falla.
