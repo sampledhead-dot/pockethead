@@ -1,7 +1,7 @@
 /* PocketHead · service worker (v1.3)
    Primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada.
    Solo toca los archivos de la propia app: las llamadas a Gemini pasan directas a la red. */
-const C = 'pockethead-v26.12.7';
+const C = 'pockethead-v26.12.8';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
 const SHELL = new Set(FILES.map(f => new URL(f, self.registration.scope).href));
 
