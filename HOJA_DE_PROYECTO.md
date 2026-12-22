@@ -73,6 +73,13 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **26.12.84.1** (22/12/2026): **bajo y guitarra reales dentro de la app** para la preescucha. Solo cambia PocketHead: la versión común de las demás sigue en 26.12.84.
+  - `sonidos-1.js` (4,3 MB; notas en MP3 dentro de un script, para que funcione también abriendo el archivo sin servidor): guitarra Hofner Club (32 notas, Mi2–Si4, ecualizada
+    para acercarse al brillo medido en una Telecaster directa), Jazz Bass con púa (30) y bajo de cuerda redonda (16). Todo CC0, de Karoryfer Samples. Se carga al primer ▶ y
+    queda en la caché `phsonidos-1`, que no se borra al actualizar. Si no carga, suena la cuerda sintética de antes y se avisa. **Si cambia el contenido, cambiar el nombre a sonidos-2.js.**
+  - Frases en la afinación del usuario; una cuerda no suena dos veces a la vez y las notas repetidas alternan muestras vecinas.
+  - Bajo: «Jazz Bass con púa», «Bajo redondo» y «Agudo, tipo Hook». Casilla «Oír por un altavoz de bajo» (activada; aproximado, solo para escuchar, no va en el preset; no actúa si el preset lleva CAB).
+  - «Sin efectos» suena al mismo volumen que el preset. Texto «Fuerza del bajo».
 - **26.12.84** (22-12-2026): **preescucha en directo** de los presets, sin el pedal. **Corregido el catálogo**: en A BassVT estaban cambiados Bass y Gain, y en Voks Bass, Bass y VOL (comprobado con tres proyectos independientes). Los presets de la biblioteca se guardan por nombre, así que quedan bien solos; los `.prst` de bajo descargados antes hay que volver a descargarlos. Los 15 altavoces de fábrica ya tienen nombre. Probado en Chrome a 360, 412 y 1280 px con 31 presets; el motor da lo mismo que la versión nativa en 130 comprobaciones. Sin probar en un móvil real.
 - **26.12.0** (01-12-2026): **versión común de Sampled Head.** Todas las apps (web, escritorio, plataforma, Android y portal) llevan el mismo número AA.MM.N y avanza en todas con cada entrega (`SH-apps/scripts/version.py --next`). Los plugins VST y MPC siguen con su número.
 - **v1.8** (30/11/2026): «Emular un sonido desde audio» (subir o grabar, análisis propio y Gemini escuchando el fragmento). Pendiente: recibir audio desde SampledHead Editor (stems) con «Enviar a…»; exige integrar sh-core.
