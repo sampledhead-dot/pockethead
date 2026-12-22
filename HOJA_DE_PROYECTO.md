@@ -44,6 +44,13 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - Datos en `localStorage` (`pockethead.tuning`, `pockethead.library`, `pockethead.cfg`, `pockethead.cabs`).
 - Gemini: `POST v1beta/models/{modelo}:generateContent` con la cabecera `x-goog-api-key`, `systemInstruction` (catálogo, afinación y reglas) y `responseMimeType: application/json`. La respuesta pasa por `normalize()`: los efectos inexistentes se sustituyen y se avisa, los valores se recortan a su rango y la cadena se completa.
 
+## Preescucha (26.12.84)
+- Tarjeta «Preescucha» en el Editor, botón flotante ▶ y ▶ en cada preset de la biblioteca. Suena en bucle y los mandos se oyen al moverlos.
+- **Motor aparte**: `PocketHead_motor_1.wasm` (70 efectos). **No subirlo a este repositorio, que es público**: parte de su código sale del firmware de Sonicake. Está en `sampledhead-recursos/pocket-motor/` (privado). Se carga una vez por dispositivo y se guarda en IndexedDB `pockethead-motor` (almacén `f`, clave `motor`; abierta sin versión fija).
+- ABI 1 del motor: `find(código)`, `pick(hueco, efecto)`, `set(hueco, posición, valor)`, `init`, `process`, `buf()` (64 muestras estéreo a 44,1 kHz) y `side()`, la guitarra de entrada: **la puerta de ruido mide `side`**, no lo que le llega. Código = tipo << 24 | id. `set` usa la posición del parámetro en el .prst, no su nombre.
+- Un hilo (Worker creado desde la propia página) calcula bloques de 4096 y la página los encadena con unos 0,3 s de adelanto. Cambiar un mando llama a `set`; cambiar efecto, orden o encendido rehace la cadena.
+- Guitarra y bajo de prueba sintetizados en la afinación guardada (Karplus-Strong), o un audio propio (hasta 30 s). Limitador a −0,7 dB.
+
 ## Formato .prst (resumen)
 515 bytes. Cabecera «Pocket Master», CRC-8 (polinomio 0x07) de 0x15 al final, nombre de 16 bytes y registros `[idx][grupo][longitud u16][datos]`. Los datos son: volumen, máscara de encendido, orden de la cadena, 10 × [id, 0, 0, tipo] y 10 × 8 float32. Detalle completo en `PocketMaster_efectos_y_presets.md` del proyecto.
 
@@ -57,15 +64,16 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 
 ## Límites conocidos
 - Emular desde audio: con una canción entera el resto de instrumentos confunde el análisis; un ritmo regular puede parecer un delay; el audio gasta más cupo de Gemini que el texto.
-- No se conoce ningún número de IR de altavoz de bajo: los presets de bajo salen con CAB apagado. Exportar el preset de fábrica «Basic Bass» lo resolvería.
+- Ninguno de los 15 altavoces de fábrica lleva nombre de bajo: los presets de bajo salen con CAB apagado. La alternativa es un IR propio (User IR 1–5).
+- **Preescucha**: aproximados los altavoces (filtros propios, sin medir), A-Chorus, Plate 1 y 2, Eng Power, Bog XT y el delay Reverse; el Clone (NAM) no suena. Sin comparar todavía con el pedal real. No funciona sin el archivo del motor.
 - **Safari con file://** cortó la llamada a Gemini en el iMac; con **Chrome** sí llega. Recomendado: Chrome.
-- **No envía al Pocket** por USB ni Bluetooth: el protocolo no está descifrado. Hace falta una captura (USBPcap en Windows o registro HCI de Bluetooth en Android).
-- Los IR de altavoz solo se conocen por número (17, 19, 32 y 36 vistos en presets de fábrica).
+- **No envía al Pocket** por USB ni Bluetooth, pero la comunidad ya documentó el protocolo (ver `PocketMaster_firmware_abierto_y_GitHub.md` del proyecto).
 - Plan gratuito de Gemini: cupo diario limitado, y Google puede usar las peticiones para mejorar sus productos.
 - El nombre de modelo por defecto (`gemini-flash-latest`) puede cambiar. Si falla, usar «Cargar modelos de mi cuenta».
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **26.12.84** (22-12-2026): **preescucha en directo** de los presets, sin el pedal. **Corregido el catálogo**: en A BassVT estaban cambiados Bass y Gain, y en Voks Bass, Bass y VOL (comprobado con tres proyectos independientes). Los presets de la biblioteca se guardan por nombre, así que quedan bien solos; los `.prst` de bajo descargados antes hay que volver a descargarlos. Los 15 altavoces de fábrica ya tienen nombre. Probado en Chrome a 360, 412 y 1280 px con 31 presets; el motor da lo mismo que la versión nativa en 130 comprobaciones. Sin probar en un móvil real.
 - **26.12.0** (01-12-2026): **versión común de Sampled Head.** Todas las apps (web, escritorio, plataforma, Android y portal) llevan el mismo número AA.MM.N y avanza en todas con cada entrega (`SH-apps/scripts/version.py --next`). Los plugins VST y MPC siguen con su número.
 - **v1.8** (30/11/2026): «Emular un sonido desde audio» (subir o grabar, análisis propio y Gemini escuchando el fragmento). Pendiente: recibir audio desde SampledHead Editor (stems) con «Enviar a…»; exige integrar sh-core.
 - **v1.7** (28/11/2026): uso de la otra IA activado por defecto, modelos de Gemini sin cupo diario recordados hasta que se renueva y más datos en el informe (informe de Android: Gemini 429 «20 peticiones al día» en todos los modelos, sin pasar a Claude).

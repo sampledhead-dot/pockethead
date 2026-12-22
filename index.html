@@ -65,6 +65,9 @@ details.band{margin:6px 0 6px 6px;border-left:3px solid var(--acc);padding-left:
 details.band>summary{cursor:pointer;color:var(--acc);font-weight:600;padding:3px 0}
 .grp .lib{margin-top:6px}
 #noKey{display:none}
+.lvl{height:6px;background:#0f0f0f;border-radius:3px;overflow:hidden;margin:10px 0 4px}.lvl i{display:block;height:100%;width:0}
+#preCard{scroll-margin-top:120px}#v-editor{padding-bottom:70px}
+#preFab{position:fixed;right:16px;bottom:18px;width:56px;height:56px;border-radius:50%;border:none;background:var(--acc);color:#111;font-size:22px;z-index:6;box-shadow:0 3px 12px #000a;cursor:pointer}#preFab.on{background:var(--ok)}
 footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 #errbar{display:none;position:fixed;bottom:12px;right:12px;background:#3a1515;border:1px solid #6b2525;border-radius:10px;padding:10px 12px;z-index:20;max-width:340px;font-size:13px}
 #errbar.on{display:block}
@@ -162,7 +165,28 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     </div>
     <div id="edMsg"></div>
   </div>
+  <div class="card" id="preCard">
+    <h2>Preescucha</h2>
+    <div id="preNo">
+      <p class="dim">Oye el preset aquí, sin el pedal, y muévele los mandos mientras suena. Carga una vez el archivo <b>PocketHead_motor_1.wasm</b> y se queda guardado en este dispositivo.</p>
+      <div class="btns"><label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Cargar motor…<input type="file" class="fMotor" hidden></label></div>
+    </div>
+    <div id="preYes" style="display:none">
+      <div class="btns" style="margin-top:0"><button class="b p" id="prePlay">▶ Escuchar</button>
+        <label class="b" style="display:inline-flex;gap:8px;align-items:center;margin:0;color:var(--txt);font-size:15px"><input type="checkbox" id="preDry" style="width:auto"> Sin efectos</label>
+        <label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Usar mi audio…<input type="file" id="fPre" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff" hidden></label></div>
+      <div class="lvl"><i id="preLvl"></i></div>
+      <div class="row">
+        <div><label for="preSrc">Qué suena</label><select id="preSrc"></select></div>
+        <div><label for="preVol">Volumen</label><input type="range" id="preVol" min="0" max="100" style="width:100%"></div>
+        <div><label for="preIn">Fuerza de la guitarra: <span id="preInV">0 dB</span></label><input type="range" id="preIn" min="-18" max="12" style="width:100%"></div>
+      </div>
+      <p class="dim" id="preInfo">Mueve los mandos mientras suena.</p>
+    </div>
+    <div id="preMsg"></div>
+  </div>
   <div class="mods" id="mods"></div>
+  <button id="preFab" title="Escuchar o parar el preset" aria-label="Escuchar o parar el preset">▶</button>
 </section>
 
 <!-- BIBLIOTECA -->
@@ -228,7 +252,7 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
   </div>
   <div class="card">
     <h2>Altavoces (CAB)</h2>
-    <p class="dim">El Pocket guarda los altavoces por número de IR y sus nombres no vienen en los archivos. Estos son los números conocidos; puedes ponerles nombre y añadir más.</p>
+    <p class="dim">Los 15 altavoces de fábrica del Pocket, con su número de IR. Ninguno es de bajo. Puedes cambiarles el nombre o añadir los tuyos.</p>
     <div id="cabList"></div>
     <div class="row"><div><label>Nº de IR</label><input type="number" id="cabNum" min="0" max="255"></div><div><label>Nombre / descripción</label><input type="text" id="cabName"></div><div style="flex:0 0 auto"><button class="b" id="btnCab">Añadir o renombrar</button></div></div>
   </div>
@@ -236,6 +260,13 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <h2>Instalar PocketHead</h2>
     <p class="dim">Instálala como app en este dispositivo: se abre en su ventana y funciona sin conexión (para crear con IA hace falta internet).</p>
     <button class="b p" id="btnInstall">Instalar app</button>
+  </div>
+  <div class="card">
+    <h2>Motor de preescucha</h2>
+    <p class="dim" id="motorState"></p>
+    <p class="dim">Es el archivo que imita los efectos del Pocket. Va aparte de la app y no sale de tu dispositivo. Basado en waveod, de Marcos Medeiros. Los altavoces y unos pocos efectos son aproximados.</p>
+    <div class="btns"><label class="b" style="display:inline-block;margin:0;color:var(--txt);font-size:15px">Cargar motor…<input type="file" class="fMotor" hidden></label><button class="b d" id="btnMotorDel">Quitar</button></div>
+    <div id="motorMsg"></div>
   </div>
   <div class="card">
     <h2>Diagnóstico</h2>
@@ -247,11 +278,11 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
 <div id="errbar"><b>Ha ocurrido un error.</b><br><span id="errtxt"></span><div class="btns"><button class="b" id="errDl">Descargar informe (.txt)</button><button class="b" id="errX">Cerrar</button></div></div>
 
 <script>
-const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0,"id":0,"n":"COMP 1","p":[["Sustain",0,0.0,100.0,20.0],["VOL",1,0.0,100.0,50.0]]},{"t":0,"id":1,"n":"COMP 2","p":[["Sustain",0,0.0,100.0,20.0],["Attack",1,0.0,100.0,60.0],["VOL",2,0.0,100.0,50.0],["Clip",3,0.0,100.0,10.0]]},{"t":1,"id":15,"n":"Touch Wah","p":[["Sense",0,0.0,100.0,50.0],["Range",1,0.0,100.0,50.0],["Q",2,0.0,100.0,50.0],["Mix",3,0.0,100.0,50.0],["Mode",4,0.0,1.0,0.0]]},{"t":1,"id":21,"n":"Auto Wah","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Low",3,0.0,100.0,25.0],["Q",4,0.0,100.0,70.0],["High",5,0.0,100.0,60.0]]},{"t":0,"id":26,"n":"Boost","p":[["Gain",0,0.0,100.0,20.0],["+3dB",1,0.0,1.0,1.0],["Bright",2,0.0,1.0,1.0]]},{"t":4,"id":0,"n":"A-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["Tone",2,0.0,100.0,50.0]]},{"t":4,"id":8,"n":"B-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":25,"n":"Phaser","p":[["Rate",0,0.10000000149011612,10.0,0.5]]},{"t":4,"id":31,"n":"Vibe","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":21,"n":"Vibrato","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":33,"n":"Tremolo","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":38,"n":"Sine Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":40,"n":"Bias Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Bias",4,0.0,100.0,50.0]]},{"t":1,"id":1,"n":"AC G","p":[["Body",0,0.0,100.0,50.0],["Top",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Mode",3,0.0,3.0,2.0]]},{"t":3,"id":0,"n":"Scream","p":[["Gain",0,0.0,100.0,40.0],["Tone",1,0.0,100.0,70.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":2,"n":"Butter OD","p":[["Gain",0,0.0,100.0,40.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":42,"n":"JP Dist","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":48,"n":"Shark","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":43,"n":"Dark Mouse","p":[["Gain",0,0.0,100.0,50.0],["Filter",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":34,"n":"Grey Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":36,"n":"Red Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":64,"n":"Bass Drive","p":[["Gain",0,0.0,100.0,50.0],["Blend",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]},{"t":7,"id":1,"n":"TWD Deluxe","p":[["Gain",0,0.0,100.0,30.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":7,"id":3,"n":"B-Man N","p":[["Gain",0,0.0,100.0,30.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":4,"n":"Dark Twin","p":[["Gain",0,0.0,100.0,35.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,40.0],["Treble",4,0.0,100.0,60.0],["Bright",5,0.0,1.0,1.0]]},{"t":7,"id":17,"n":"Voks 30N","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bright",3,0.0,1.0,0.0]]},{"t":7,"id":20,"n":"Jazz 120","p":[["VOL",0,0.0,100.0,50.0],["Bass",1,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["Treble",3,0.0,100.0,50.0],["Bright",4,0.0,1.0,0.0]]},{"t":7,"id":42,"n":"Brit 45","p":[["Gain",0,0.0,100.0,25.0],["PRES",1,0.0,100.0,65.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,45.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,65.0]]},{"t":7,"id":47,"n":"Brit 50JP","p":[["Gain 1",0,0.0,100.0,40.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0],["Gain 2",6,0.0,100.0,50.0]]},{"t":7,"id":53,"n":"Brit 800","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":36,"n":"B-Man B","p":[["Gain",0,0.0,100.0,35.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":39,"n":"Voks 30TB","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["Char",5,0.0,1.0,0.0]]},{"t":7,"id":71,"n":"Sol 100 OD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":101,"n":"Dizzy VH","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":95,"n":"Eng 120","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":90,"n":"Halen 51","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["PRES",6,0.0,100.0,50.0]]},{"t":7,"id":89,"n":"Sol 100 LD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":104,"n":"Calif DualV","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":105,"n":"Calif DualM","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":99,"n":"Eng Power","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":93,"n":"Flyman B1+","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":109,"n":"Bog XT","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":115,"n":"A BassVT","p":[["Bass",0,0.0,100.0,50.0],["Gain",1,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["MidFreq",3,0.0,4.0,1.0],["Treble",4,0.0,100.0,50.0],["VOL",5,0.0,100.0,50.0]]},{"t":7,"id":117,"n":"Voks Bass","p":[["Bass",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Treble",2,0.0,100.0,50.0]]},{"t":10,"id":1,"n":"TWD 1x8","p":[["VOL",0,0.0,100.0,50.0]]},{"t":1,"id":53,"n":"GT EQ 1","p":[["125Hz",0,-50.0,50.0,0.0],["400Hz",1,-50.0,50.0,0.0],["800Hz",2,-50.0,50.0,0.0],["1.6kHz",3,-50.0,50.0,0.0],["4kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":54,"n":"GT EQ 2","p":[["100Hz",0,-50.0,50.0,0.0],["500Hz",1,-50.0,50.0,0.0],["1kHz",2,-50.0,50.0,0.0],["3kHz",3,-50.0,50.0,0.0],["6kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":58,"n":"Bass EQ","p":[["50Hz",0,-50.0,50.0,0.0],["120Hz",1,-50.0,50.0,0.0],["400Hz",2,-50.0,50.0,0.0],["800Hz",3,-50.0,50.0,0.0],["4.5kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":33,"n":"Octave","p":[["Low",0,0.0,100.0,50.0],["High",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":1,"id":35,"n":"Pitch","p":[["High",0,0.0,24.0,12.0],["Low Pitch",1,-24.0,0.0,-12.0],["Dry",2,0.0,100.0,50.0],["H-VOL",3,0.0,100.0,50.0],["L-VOL",4,0.0,100.0,50.0]]},{"t":1,"id":41,"n":"Detune","p":[["Pitch",0,-50.0,50.0,-25.0],["Wet",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":4,"id":17,"n":"Flanger","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["P.Delay",2,0.0,100.0,50.0],["F.Back",3,0.0,100.0,50.0]]},{"t":11,"id":0,"n":"Pure","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":5,"n":"Slap","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,300.0,150.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":13,"n":"Warm","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":2,"n":"Mag","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":11,"n":"Tube","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":19,"n":"Reverse","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":20,"n":"Analog","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":6,"n":"Sweep","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0],["S-Depth",3,0.0,100.0,50.0],["S-Rate",4,0.0,100.0,50.0]]},{"t":11,"id":4,"n":"Ping Pong","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":12,"id":11,"n":"Air","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0]]},{"t":12,"id":0,"n":"Room","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":1,"n":"Hall","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":2,"n":"Church","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":16,"n":"Plate 1","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":15,"n":"Plate 2","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,50.0]]},{"t":12,"id":4,"n":"Spring","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":6,"n":"Light","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":7,"n":"Ocean","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":21,"n":"Dream","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0],["Mod",5,0.0,100.0,50.0]]},{"t":15,"id":0,"n":"Empty","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]}];
+const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0,"id":0,"n":"COMP 1","p":[["Sustain",0,0.0,100.0,20.0],["VOL",1,0.0,100.0,50.0]]},{"t":0,"id":1,"n":"COMP 2","p":[["Sustain",0,0.0,100.0,20.0],["Attack",1,0.0,100.0,60.0],["VOL",2,0.0,100.0,50.0],["Clip",3,0.0,100.0,10.0]]},{"t":1,"id":15,"n":"Touch Wah","p":[["Sense",0,0.0,100.0,50.0],["Range",1,0.0,100.0,50.0],["Q",2,0.0,100.0,50.0],["Mix",3,0.0,100.0,50.0],["Mode",4,0.0,1.0,0.0]]},{"t":1,"id":21,"n":"Auto Wah","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Low",3,0.0,100.0,25.0],["Q",4,0.0,100.0,70.0],["High",5,0.0,100.0,60.0]]},{"t":0,"id":26,"n":"Boost","p":[["Gain",0,0.0,100.0,20.0],["+3dB",1,0.0,1.0,1.0],["Bright",2,0.0,1.0,1.0]]},{"t":4,"id":0,"n":"A-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["Tone",2,0.0,100.0,50.0]]},{"t":4,"id":8,"n":"B-Chorus","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":25,"n":"Phaser","p":[["Rate",0,0.10000000149011612,10.0,0.5]]},{"t":4,"id":31,"n":"Vibe","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":21,"n":"Vibrato","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":33,"n":"Tremolo","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5]]},{"t":4,"id":38,"n":"Sine Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0]]},{"t":4,"id":40,"n":"Bias Trem","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["VOL",2,0.0,100.0,50.0],["Bias",4,0.0,100.0,50.0]]},{"t":1,"id":1,"n":"AC G","p":[["Body",0,0.0,100.0,50.0],["Top",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Mode",3,0.0,3.0,2.0]]},{"t":3,"id":0,"n":"Scream","p":[["Gain",0,0.0,100.0,40.0],["Tone",1,0.0,100.0,70.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":2,"n":"Butter OD","p":[["Gain",0,0.0,100.0,40.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":42,"n":"JP Dist","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":48,"n":"Shark","p":[["Gain",0,0.0,100.0,50.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":43,"n":"Dark Mouse","p":[["Gain",0,0.0,100.0,50.0],["Filter",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":3,"id":34,"n":"Grey Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":36,"n":"Red Fuzz","p":[["Fuzz",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0]]},{"t":3,"id":64,"n":"Bass Drive","p":[["Gain",0,0.0,100.0,50.0],["Blend",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]},{"t":7,"id":1,"n":"TWD Deluxe","p":[["Gain",0,0.0,100.0,30.0],["Tone",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0]]},{"t":7,"id":3,"n":"B-Man N","p":[["Gain",0,0.0,100.0,30.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":4,"n":"Dark Twin","p":[["Gain",0,0.0,100.0,35.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,40.0],["Treble",4,0.0,100.0,60.0],["Bright",5,0.0,1.0,1.0]]},{"t":7,"id":17,"n":"Voks 30N","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bright",3,0.0,1.0,0.0]]},{"t":7,"id":20,"n":"Jazz 120","p":[["VOL",0,0.0,100.0,50.0],["Bass",1,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["Treble",3,0.0,100.0,50.0],["Bright",4,0.0,1.0,0.0]]},{"t":7,"id":42,"n":"Brit 45","p":[["Gain",0,0.0,100.0,25.0],["PRES",1,0.0,100.0,65.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,45.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,65.0]]},{"t":7,"id":47,"n":"Brit 50JP","p":[["Gain 1",0,0.0,100.0,40.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0],["Gain 2",6,0.0,100.0,50.0]]},{"t":7,"id":53,"n":"Brit 800","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":36,"n":"B-Man B","p":[["Gain",0,0.0,100.0,35.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":39,"n":"Voks 30TB","p":[["Gain",0,0.0,100.0,30.0],["Tone Cut",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["Char",5,0.0,1.0,0.0]]},{"t":7,"id":71,"n":"Sol 100 OD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":101,"n":"Dizzy VH","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":95,"n":"Eng 120","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":90,"n":"Halen 51","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0],["PRES",6,0.0,100.0,50.0]]},{"t":7,"id":89,"n":"Sol 100 LD","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":104,"n":"Calif DualV","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":105,"n":"Calif DualM","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":99,"n":"Eng Power","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":93,"n":"Flyman B1+","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":109,"n":"Bog XT","p":[["Gain",0,0.0,100.0,50.0],["PRES",1,0.0,100.0,50.0],["VOL",2,0.0,100.0,50.0],["Bass",3,0.0,100.0,50.0],["Middle",4,0.0,100.0,50.0],["Treble",5,0.0,100.0,50.0]]},{"t":7,"id":115,"n":"A BassVT","p":[["Bass",1,0.0,100.0,50.0],["Gain",0,0.0,100.0,50.0],["Middle",2,0.0,100.0,50.0],["MidFreq",3,0.0,4.0,1.0],["Treble",4,0.0,100.0,50.0],["VOL",5,0.0,100.0,50.0]]},{"t":7,"id":117,"n":"Voks Bass","p":[["Bass",1,0.0,100.0,50.0],["VOL",0,0.0,100.0,50.0],["Treble",2,0.0,100.0,50.0]]},{"t":10,"id":1,"n":"TWD 1x8","p":[["VOL",0,0.0,100.0,50.0]]},{"t":1,"id":53,"n":"GT EQ 1","p":[["125Hz",0,-50.0,50.0,0.0],["400Hz",1,-50.0,50.0,0.0],["800Hz",2,-50.0,50.0,0.0],["1.6kHz",3,-50.0,50.0,0.0],["4kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":54,"n":"GT EQ 2","p":[["100Hz",0,-50.0,50.0,0.0],["500Hz",1,-50.0,50.0,0.0],["1kHz",2,-50.0,50.0,0.0],["3kHz",3,-50.0,50.0,0.0],["6kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":58,"n":"Bass EQ","p":[["50Hz",0,-50.0,50.0,0.0],["120Hz",1,-50.0,50.0,0.0],["400Hz",2,-50.0,50.0,0.0],["800Hz",3,-50.0,50.0,0.0],["4.5kHz",4,-50.0,50.0,0.0],["VOL",5,0.0,100.0,50.0]]},{"t":1,"id":33,"n":"Octave","p":[["Low",0,0.0,100.0,50.0],["High",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":1,"id":35,"n":"Pitch","p":[["High",0,0.0,24.0,12.0],["Low Pitch",1,-24.0,0.0,-12.0],["Dry",2,0.0,100.0,50.0],["H-VOL",3,0.0,100.0,50.0],["L-VOL",4,0.0,100.0,50.0]]},{"t":1,"id":41,"n":"Detune","p":[["Pitch",0,-50.0,50.0,-25.0],["Wet",1,0.0,100.0,50.0],["Dry",2,0.0,100.0,50.0]]},{"t":4,"id":17,"n":"Flanger","p":[["Depth",0,0.0,100.0,50.0],["Rate",1,0.10000000149011612,10.0,0.5],["P.Delay",2,0.0,100.0,50.0],["F.Back",3,0.0,100.0,50.0]]},{"t":11,"id":0,"n":"Pure","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":5,"n":"Slap","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,300.0,150.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":13,"n":"Warm","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":2,"n":"Mag","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":11,"n":"Tube","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":19,"n":"Reverse","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":20,"n":"Analog","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":11,"id":6,"n":"Sweep","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,1000.0,500.0],["F.Back",2,0.0,100.0,30.0],["S-Depth",3,0.0,100.0,50.0],["S-Rate",4,0.0,100.0,50.0]]},{"t":11,"id":4,"n":"Ping Pong","p":[["Mix",0,0.0,100.0,20.0],["Time",1,20.0,500.0,500.0],["F.Back",2,0.0,100.0,30.0]]},{"t":12,"id":11,"n":"Air","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0]]},{"t":12,"id":0,"n":"Room","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":1,"n":"Hall","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":2,"n":"Church","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":16,"n":"Plate 1","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0]]},{"t":12,"id":15,"n":"Plate 2","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,50.0]]},{"t":12,"id":4,"n":"Spring","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":6,"n":"Light","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":7,"n":"Ocean","p":[["Mix",0,0.0,100.0,30.0],["Decay",1,0.0,100.0,50.0]]},{"t":12,"id":21,"n":"Dream","p":[["Mix",0,0.0,100.0,30.0],["Decay",2,0.0,100.0,50.0],["Damp",4,0.0,100.0,0.0],["Mod",5,0.0,100.0,50.0]]},{"t":15,"id":0,"n":"Empty","p":[["Gain",0,0.0,100.0,50.0],["VOL",1,0.0,100.0,50.0],["Bass",2,0.0,100.0,50.0],["Middle",3,0.0,100.0,50.0],["Treble",4,0.0,100.0,50.0]]}];
 </script>
 <script>
 'use strict';
-const VERSION='v26.12.83';
+const VERSION='v26.12.84';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -297,7 +328,7 @@ const FX2_NAMES=['COMP 1','COMP 2','Touch Wah','Auto Wah','Octave','Pitch','Detu
 const MOD_TYPES={NR:[0],DRV:[3],AMP:[7],EQ:[1],DLY:[11],RVB:[12]};
 const DEFAULT_FX={NR:'Gate',FX1:'COMP 1',DRV:'Scream',AMP:'Jazz 120',CAB:17,EQ:'GT EQ 1',FX2:'Boost',DLY:'Pure',RVB:'Room',CLONE:0};
 const CLONE_PARAMS=CATALOG.find(e=>e.t===15).p;
-const DEFAULT_CABS={17:'Usado en Cool Jazz (limpio)',19:'Usado en Neo Soul (limpio)',32:'Usado en HB Drive y Fuzz Boy (británico)',36:'Usado en Korn1 (alta ganancia)'};
+const DEFAULT_CABS={1:'TWD 1x8',2:'TWD-P 1x10',4:'Viblux 1x12',8:'Voks 1x12',17:'Jazz 2x12 (limpio)',18:'Double 2x12',19:'BritGN 2x12',25:'Star 2x12',27:'TWD 2x12',32:'Halen 4x12 (británico, alta ganancia)',34:'BritGN 4x12',36:'Dual 4x12 (alta ganancia)',39:'Bog 4x12',40:'Sol 4x12',46:'Dizzy 4x12'};
 function fxList(mod){
   if(mod==='FX1')return FX1_NAMES.map(n=>CATALOG.find(e=>e.n===n));
   if(mod==='FX2')return FX2_NAMES.map(n=>CATALOG.find(e=>e.n===n));
@@ -432,7 +463,7 @@ function switchInst(i){if(!INST_DEF[i])return;inst=i;store.set('inst',i);tuning=
 
 /* ===================== Estado del editor ===================== */
 let cur=normalize({name:'Nuevo',modules:{}}).spec;let curId=null;let curPrompt='';let curMeta={inst:inst,estilo:'',banda:''};
-function setCur(spec,id=null,prompt='',meta=null){cur=spec;curId=id;curPrompt=prompt;curMeta=Object.assign({inst:meta&&meta.inst||guessInst(spec),estilo:'',banda:''},meta||{});renderEditor()}
+function setCur(spec,id=null,prompt='',meta=null){cur=spec;curId=id;curPrompt=prompt;curMeta=Object.assign({inst:meta&&meta.inst||guessInst(spec),estilo:'',banda:''},meta||{});renderEditor();if(typeof PRE!=='undefined')PRE.sync()}
 function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==='on')Object.entries(v).forEach(([ev,f])=>e.addEventListener(ev,f));else if(k==='class')e.className=v;else e.setAttribute(k,v)}kids.forEach(k=>e.append(k));return e}
 function renderEditor(){
   document.getElementById('pName').value=cur.name;document.getElementById('pVol').value=cur.volume;
@@ -496,6 +527,7 @@ function grpDetails(cls,key,title,count){const d=el('details',{class:cls});if(op
   d.append(el('summary',{},title+' ',el('span',{class:'n'},'('+count+')')));return d}
 function itemRow(it){
   const act=el('div',{class:'act'},
+    el('button',{class:'b',title:'Abrir y escuchar',on:{click:guard('preescucha',async()=>{setCur(structuredClone(it.spec),it.id,it.prompt,{inst:it.inst,estilo:it.estilo,banda:it.banda});show('editor');if(PRE.playing)PRE.sync();else await PRE.play()})}},'▶'),
     el('button',{class:'b',on:{click:()=>{setCur(structuredClone(it.spec),it.id,it.prompt,{inst:it.inst,estilo:it.estilo,banda:it.banda});show('editor')}}},'Abrir'),
     el('button',{class:'b',on:{click:guard('descargar',()=>dlPrst(it.spec))}},'.prst'),
     el('button',{class:'b',on:{click:()=>{const c=structuredClone(it);c.id=uid();c.spec.name=(it.spec.name.slice(0,12)+' 2').slice(0,15);c.updated=Date.now();lib.push(c);saveLib();renderLib()}}},'Duplicar'),
@@ -954,7 +986,7 @@ document.getElementById('btnCalc').onclick=()=>{const name=document.getElementBy
     if(r.shift)box.append(el('div',{class:'btns'},el('button',{class:'b p',on:{click:()=>{applyShift(cur,r.shift);renderEditor();show('editor')}}},'Aplicar al preset del editor')))}
   else msg('calcMsg','info','Las cuerdas no se mueven todas igual, así que el Pocket no puede imitarla exacta: el Pitch sube o baja todo a la vez.\n'+det+'\nPara igualar el tono de la cuerda más grave transpón '+(r.off[0]>0?'+':'')+r.off[0]+'; las formas de acorde cambiarán.')};
 function msg(id,kind,text){const b=document.getElementById(id);b.innerHTML='';if(text)b.append(el('div',{class:'msg '+kind},text))}
-function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(v==='biblio')renderLib()}
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));if(v==='biblio')renderLib();if(v!=='editor'&&typeof PRE!=='undefined'&&PRE.playing)PRE.stop()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll('#instTabs button').forEach(b=>b.onclick=()=>switchInst(b.dataset.i));
 switchInst(inst);curMeta.inst=inst;renderEditor();renderCabs();updateNoKey();
@@ -967,6 +999,125 @@ document.getElementById('btnInstall').onclick=async()=>{if(!installEv)return;ins
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>step('service worker registrado')).catch(e=>console.warn('Sin service worker:',e.message))}
 window.PH_AUDIO={analyzeAudio,segment,wavB64,analysisText,setAudioSource};
 window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS,switchInst,guessInst};
+</script>
+<script>
+/* ===================== Preescucha: oír el preset sin el pedal =====================
+   El sonido lo calcula un «motor» (WebAssembly) que se carga una vez por dispositivo desde un archivo y se guarda en
+   IndexedDB. Aquí solo está lo propio: el reparto en bloques, la guitarra de prueba, los altavoces aproximados y los mandos. */
+'use strict';
+const PRE=(()=>{
+  const FS=44100,CH=4096,$=id=>document.getElementById(id);
+  let bytes=null,W=null,ctx=null,gain=null,playing=false,next=0,flight=0,gen=0,last=null,src=null,srcKey='',userSrc=null,peak=0,approx=[],starting=false;
+  const opt=Object.assign({src:'acordes',vol:70,inl:0},store.get('pre',{}));const saveOpt=()=>store.set('pre',opt);
+
+  /* ---- Guardar el motor (base propia, sin pedir versión fija) ---- */
+  const DB='pockethead-motor';
+  function openDb(){return new Promise((ok,ko)=>{const r=indexedDB.open(DB);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('f'))r.result.createObjectStore('f')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+  async function dbDo(mode,fn){const d=await openDb();try{return await new Promise((ok,ko)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ko(t.error)})}finally{d.close()}}
+  async function check(b){const u=new Uint8Array(b);if(u.length<1000||u[0]!==0||u[1]!==0x61||u[2]!==0x73||u[3]!==0x6d)throw new UserError('Ese archivo no es el motor de preescucha');
+    const e=(await WebAssembly.instantiate(b,{})).instance.exports;if(!e.abi||e.abi()!==1)throw new UserError('Ese motor es de otra versión de PocketHead');return e.count()}
+  async function loadFile(f){lastFile={name:f.name,size:f.size,type:f.type};step('cargar motor '+f.name);const b=await f.arrayBuffer();const n=await check(b);bytes=b;last=null;let kept=true;
+    try{await dbDo('readwrite',s=>s.put(b,'motor'));if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){kept=false;console.warn('motor sin guardar',e&&e.message)}
+    stop();killWorker();state();msg('motorMsg','ok','Motor cargado: '+n+' efectos.'+(kept?' Se queda guardado en este dispositivo.':' No se ha podido guardar: habrá que cargarlo otra vez al abrir la app.'));msg('preMsg','','')}
+  function state(){const has=!!bytes;$('preNo').style.display=has?'none':'';$('preYes').style.display=has?'':'none';$('motorState').textContent=has?'Motor cargado en este dispositivo.':'Aún no hay motor en este dispositivo.'}
+
+  /* ---- Hilo de cálculo ---- */
+  function workerMain(){
+    const FS=44100,CH=4096;let X=null,mem=null,src=new Float32Array(FS),pos=0,chain=[],inG=1,outG=1,dry=false,lim=1;
+    /* altavoz aproximado: filtros propios, no son los IR del pedal */
+    function biq(k,f,g,q){const A=Math.pow(10,g/40),w=2*Math.PI*f/FS,c=Math.cos(w),s=Math.sin(w),a=s/(2*q);let b0,b1,b2,a0,a1,a2;
+      if(k==='b'){b0=1+a*A;b1=-2*c;b2=1-a*A;a0=1+a/A;a1=-2*c;a2=1-a/A}else if(k==='h'){b0=(1+c)/2;b1=-(1+c);b2=b0;a0=1+a;a1=-2*c;a2=1-a}else{b0=(1-c)/2;b1=1-c;b2=b0;a0=1+a;a1=-2*c;a2=1-a}
+      return {c:[b0/a0,b1/a0,b2/a0,a1/a0,a2/a0],z:[0,0,0,0]}}
+    const CAB=id=>{const small=[1,2,4,8].includes(id),four=id>=32;const lo=small?110:four?72:85,hi=small?5200:four?4600:5000,pr=id===17||id===18?3500:2600;
+      return [biq('h',lo,0,.9),biq('b',small?190:four?115:135,four?4:3,1.1),biq('b',420,-3.5,.9),biq('b',pr,id===17||id===18?3:5,1),biq('l',hi,0,.75),biq('l',hi*1.15,0,.6)]};
+    /* nivel del altavoz: misma energía que sin él con un espectro de guitarra (cae 3 dB por octava) */
+    function cabGain(F){let a=0,n=0;for(let q=0;q<60;q++){const w=2*Math.PI*80*Math.pow(60,q/59)/FS;let g=1;for(const {c:[b0,b1,b2,a1,a2]} of F){const c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);g*=((b0+b1*c1+b2*c2)**2+(b1*s1+b2*s2)**2)/((1+a1*c1+a2*c2)**2+(a1*s1+a2*s2)**2)}a+=g;n++}return 1/Math.sqrt(a/n)}
+    const vol=v=>Math.max(0,v)/50; /* medido: 25 = −6 dB, 50 = 0, 100 = +6 */
+    function build(list){X.reset();chain=[];const ap=[];
+      list.forEach((m,i)=>{if(m.k==='cab'){{const F=CAB(m.id),n=cabGain(F);chain.push({k:'cab',f:F,n,g:n*vol(m.p[0])})}ap.push('altavoz');return}
+        if(m.k==='rev'){chain.push({k:'rev',p:m.p,b:[new Float32Array(FS),new Float32Array(FS)],w:0});ap.push('delay al revés');return}
+        const r=X.find(m.code);if(r<0){chain.push({k:'no'});ap.push(m.n+' (no suena)');return}
+        X.pick(i,r);m.p.forEach((v,s)=>{if(v!==null)X.set(i,s,v)});if(X.init(i)!==0){chain.push({k:'no'});ap.push(m.n+' (sin memoria)');return}
+        if(X.approx(r))ap.push(m.n);chain.push({k:'fx',s:i})});
+      mem=null;return ap}
+    let sd=null;const B=()=>{if(!mem||mem.buffer!==X.memory.buffer){mem=new Float32Array(X.memory.buffer,X.buf(),128);sd=new Float32Array(X.memory.buffer,X.side(),128)}return mem};
+    function rev(c,b){const N=Math.max(441,Math.min(22050,Math.round(c.p[1]*FS/1000))),mx=c.p[0],d=Math.min(1,2-mx/50),w=Math.min(1,mx/50),fb=Math.min(.95,c.p[2]/100);
+      for(let i=0;i<64;i++){if(c.w>=N){c.w=0;c.a=!c.a;if(!c.o){c.o=[new Float32Array(FS),new Float32Array(FS)]}const t=c.b;c.b=c.o;c.o=t}
+        const e=Math.min(1,c.w/220,(N-c.w)/220);for(let h=0;h<2;h++){const o=c.o?c.o[h][N-1-c.w]*Math.max(0,e):0,x=b[2*i+h];c.b[h][c.w]=x+o*fb;b[2*i+h]=x*d+o*w}c.w++}}
+    function render(){const o=new Float32Array(CH*2);let pk=0;
+      for(let n=0;n<CH;n+=64){let b=B();for(let i=0;i<64;i++){const v=src[pos]*inG;if(++pos>=src.length)pos=0;b[2*i]=b[2*i+1]=v}sd.set(b); /* la puerta mide la guitarra de entrada, no lo que le llega */
+        if(!dry)for(const c of chain){if(c.k==='fx'){X.process(c.s);b=B()}else if(c.k==='rev')rev(c,b);else if(c.k==='cab'){for(const f of c.f){const [b0,b1,b2,a1,a2]=f.c,z=f.z;for(let h=0;h<2;h++){let p=z[2*h],q=z[2*h+1];for(let i=h;i<128;i+=2){const x=b[i],y=b0*x+p;p=b1*x-a1*y+q;q=b2*x-a2*y;b[i]=y}z[2*h]=p;z[2*h+1]=q}}for(let i=0;i<128;i++)b[i]*=c.g}}
+        const g=dry?1:outG;let bp=0;for(let i=0;i<128;i++){let v=b[i]*g;if(!(v>-99&&v<99))v=0;const a=v<0?-v:v;if(a>bp)bp=a;o[2*n+i]=v}if(bp>pk)pk=bp;
+        /* limitador: baja al momento y sube despacio, para no romper los altavoces ni saturar el navegador */
+        const t=bp>.92?.92/bp:1,l0=lim;lim=t<lim?t:Math.min(t,lim+.0012);for(let i=0;i<64;i++){const q=t<l0?lim:l0+(lim-l0)*i/64;o[2*(n+i)]*=q;o[2*(n+i)+1]*=q}}
+      return [o,pk]}
+    onmessage=async e=>{const m=e.data;try{
+      if(m.t==='load'){X=(await WebAssembly.instantiate(m.b,{})).instance.exports;postMessage({t:'ready'})}
+      else if(m.t==='src'){src=m.s;pos=0}
+      else if(m.t==='chain'){inG=m.i;outG=vol(m.v);dry=m.d;postMessage({t:'ap',a:build(m.c)})}
+      else if(m.t==='set'){inG=m.i;outG=vol(m.v);dry=m.d;m.c.forEach((x,i)=>{const c=chain[i];if(!c)return;if(c.k==='fx')x.p.forEach((v,s)=>{if(v!==null)X.set(c.s,s,v)});else if(c.k==='cab')c.g=c.n*vol(x.p[0]);else if(c.k==='rev')c.p=x.p})}
+      else if(m.t==='pull'){const t=performance.now(),[o,p]=render();postMessage({t:'pcm',g:m.g,o,p,ms:performance.now()-t},[o.buffer])}
+    }catch(x){postMessage({t:'err',m:String(x&&x.message||x),s:x&&x.stack||''})}}}
+  function killWorker(){if(W){W.terminate();W=null}last=null}
+  async function ready(){if(W)return;const u=URL.createObjectURL(new Blob(['('+workerMain.toString()+')()'],{type:'text/javascript'}));const w=new Worker(u);
+    await new Promise((ok,ko)=>{w.onerror=ev=>ko(new Error('hilo de audio: '+(ev.message||'no arranca')));w.onmessage=ev=>{if(ev.data.t==='ready')ok();else if(ev.data.t==='err')ko(new Error(ev.data.m))};w.postMessage({t:'load',b:bytes})});
+    URL.revokeObjectURL(u);w.onerror=ev=>{stop();report('preescucha',new Error(ev.message||'fallo del hilo de audio'))};w.onmessage=onMsg;W=w;last=null;srcKey=''}
+  let slow=0;
+  function onMsg(ev){const m=ev.data;if(m.t==='err'){stop();report('preescucha',Object.assign(new Error(m.m),{stack:m.s}));return}
+    if(m.t==='ap'){approx=m.a;info();return}
+    if(m.t!=='pcm'||m.g!==gen||!playing)return;flight--;const b=ctx.createBuffer(2,CH,FS),L=b.getChannelData(0),R=b.getChannelData(1);for(let i=0;i<CH;i++){L[i]=m.o[2*i];R[i]=m.o[2*i+1]}
+    const s=ctx.createBufferSource();s.buffer=b;s.connect(gain);const now=ctx.currentTime;if(next<now+.02){next=now+.06}s.start(next);next+=CH/FS;s.onended=()=>{s.disconnect();pump()};
+    peak=Math.max(m.p,peak*.8);$('preLvl').style.width=Math.min(100,peak*100)+'%';$('preLvl').style.background=peak>1.4?'var(--bad)':'var(--ok)';slow=slow*.9+m.ms*.1;pump()}
+  function pump(){if(!playing)return;while(flight<4&&next-ctx.currentTime+flight*CH/FS<.34){flight++;W.postMessage({t:'pull',g:gen})}}
+
+  /* ---- Guitarra o bajo de prueba, en la afinación del usuario ---- */
+  /* cuerda pulsada (Karplus-Strong): línea de retardo + filtro de amortiguación + pasatodo para afinar la fracción */
+  function pluck(o,at,f,len,amp,seed,bright){const s=.28,T=FS/f,D=Math.floor(T-s-.1),fr=T-s-D,c=(1-fr)/(1+fr),buf=new Float32Array(D),n0=new Float32Array(D);let r=seed*7919+13,lp=0;
+    for(let i=0;i<D;i++){r=(r*16807)%2147483647;lp+=bright*((r/2147483647)*2-1-lp);n0[i]=lp}const pk=Math.max(3,Math.floor(D*.18));let mean=0;for(let i=0;i<D;i++){buf[i]=n0[i]-.9*n0[(i+pk)%D];mean+=buf[i]/D}for(let i=0;i<D;i++)buf[i]-=mean;
+    const M=Math.min(o.length-at,Math.floor(len*FS)),rho=Math.pow(.001,1/(f*Math.min(6,3+60/f)));let k=0,x1=0,a1=0,y1=0;
+    for(let i=0;i<M;i++){const x=buf[k],l=rho*((1-s)*x+s*x1);x1=x;const y=c*l+a1-c*y1;a1=l;y1=y;buf[k]=y;if(++k===D)k=0;o[at+i]+=x*amp*(i>M-900?(M-i)/900:1)}}
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  function makeSrc(kind){const I=curMeta.inst==='bajo'?'bajo':'guitarra',t=tuningFor(I),beat=.5,L=8,o=new Float32Array(FS*L),n=t.length;let s=1;const p=(b,m,d,a=.5,br=.55)=>pluck(o,Math.floor(b*beat*FS),hz(m),d*beat,a,s++,br);
+    if(kind==='grave'||(I==='bajo'&&kind==='acordes')){const r=t[0],q=[0,0,12,0,3,0,5,7];for(let b=0;b<32;b++){const bar=b>>3,sh=[0,0,5,3][bar];p(b/2,r+sh+(b%8===7?q[(bar*2+1)%8]:b%8===4?12:0),.9,.55,I==='bajo'?.35:.5)}}
+    else if(kind==='arpegio'||I==='bajo'){const fr=[0,0,5,3];for(let b=0;b<32;b++){const bar=b>>3,i=[0,n>2?2:1,n>3?3:2,n-1,n>4?4:1,n>3?3:2,n-1,n>2?2:1][b%8];p(b/2,t[Math.min(i,n-1)]+fr[bar],3.5,.5,.6)}}
+    else{const fr=[0,5,3,0];for(let bar=0;bar<4;bar++)for(const [b,k,d] of [[0,1,1.4],[1.5,1,.45],[2,1,.9],[3,.7,.45],[3.5,.8,.45]])for(let i=0;i<n;i++){const pi=k<.75?n-1-i:i;p(bar*4+b+i*.022,t[pi]+fr[bar],d,.34*k,.55)}}
+    /* pastilla: algo de cuerpo y sin subgraves ni agudos extremos */
+    let h=0,l=0,mx=0;const ah=1-Math.exp(-2*Math.PI*(I==='bajo'?28:60)/FS),al=1-Math.exp(-2*Math.PI*(I==='bajo'?3200:4800)/FS);for(let q=0;q<2;q++)for(let i=0;i<o.length;i++){if(q===0){h+=ah*(o[i]-h);o[i]-=h}else{l+=al*(o[i]-l);o[i]=l;mx=Math.max(mx,Math.abs(l))}}
+    const g=.3/(mx||1);for(let i=0;i<o.length;i++)o[i]*=g;return o}
+  async function loadUser(f){step('audio de prueba '+f.name);lastFile={name:f.name,size:f.size,type:f.type};const C=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,FS,FS);let b;try{b=await C.decodeAudioData(await f.arrayBuffer())}catch(e){throw new UserError('No se puede leer ese audio')}
+    const n=Math.min(b.length,FS*30),o=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)o[i]+=d[i]/b.numberOfChannels}const e=Math.min(400,n>>2);for(let i=0;i<e;i++){o[i]*=i/e;o[n-1-i]*=i/e}
+    userSrc={name:f.name,o};opt.src='mio';fillSrc();srcKey='';if(playing)sendSrc();msg('preMsg','ok','«'+f.name+'»'+(b.length>n?' (primeros 30 s)':'')+'. Funciona mejor con la guitarra limpia, grabada sin efectos.')}
+  function fillSrc(){const s=$('preSrc');s.innerHTML='';[['acordes','Acordes'],['arpegio','Arpegio'],['grave','Notas graves']].forEach(([v,t])=>s.add(new Option(t,v)));if(userSrc)s.add(new Option('Mi audio: '+userSrc.name.slice(0,24),'mio'));if(opt.src==='mio'&&!userSrc)opt.src='acordes';s.value=opt.src}
+  function sendSrc(){const k=opt.src==='mio'?'mio:'+userSrc.name:opt.src+'|'+curMeta.inst+'|'+tuningFor(curMeta.inst).join();if(k===srcKey)return;srcKey=k;W.postMessage({t:'src',s:opt.src==='mio'?userSrc.o:makeSrc(opt.src)})}
+
+  /* ---- Preset → cadena del motor ---- */
+  function chainOf(sp){const c=[];for(const m of sp.chain){const ms=sp.modules[m];if(!ms.on)continue;const fx=findFx(m,ms.fx);if(m==='CLONE'){c.push({k:'fx',code:0xffffffff,n:'Clone (NAM)',p:[]});continue}
+      const p=[null,null,null,null,null,null,null,null];for(const [pn,slot,,,df] of fx.p)p[slot]=Number(ms.params[pn]??df);
+      if(m==='CAB')c.push({k:'cab',id:fx.id,n:'CAB',p});else if(fx.t===11&&fx.id===19)c.push({k:'rev',n:'Reverse',p});else c.push({k:'fx',code:((fx.t<<24)|fx.id)>>>0,n:fx.n,p})}return c}
+  const shape=c=>c.map(x=>x.k+(x.code||'')+(x.id||'')).join('>');
+  function send(){const c=chainOf(cur),sh=shape(c),m={c,i:Math.pow(10,opt.inl/20),v:cur.volume,d:$('preDry').checked};
+    if(last!==sh){last=sh;W.postMessage(Object.assign({t:'chain'},m))}else W.postMessage(Object.assign({t:'set'},m))}
+  let tm=0;function sync(){if(!playing||!W)return;clearTimeout(tm);tm=setTimeout(()=>{if(playing&&W){sendSrc();send()}},25)}
+  function info(){const a=[...new Set(approx)];$('preInfo').textContent=(a.length?'Aproximado en este preset: '+a.join(', ')+'. ':'')+'Mueve los mandos mientras suena.'}
+  async function play(){if(starting)return;if(!bytes){show('editor');$('preCard').scrollIntoView({block:'start',behavior:'smooth'});msg('preMsg','info','Primero carga el archivo del motor. Solo hace falta una vez en cada dispositivo.');return}
+    starting=true;try{step('preescucha: '+cur.name);msg('preMsg','','');if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:FS,latencyHint:'playback'});gain=ctx.createGain();gain.connect(ctx.destination)}
+      gain.gain.value=Math.pow(opt.vol/100,2);const rs=ctx.resume();await ready();await rs;gen++;flight=0;next=ctx.currentTime+.12;peak=0;last=null;playing=true;sendSrc();send();pump();btn()}finally{starting=false}}
+  function stop(){playing=false;gen++;flight=0;if(ctx)ctx.suspend().catch(()=>{});$('preLvl').style.width='0';btn()}
+  function btn(){$('prePlay').textContent=playing?'■ Parar':'▶ Escuchar';renderEditBar()}
+  function renderEditBar(){const f=$('preFab');f.textContent=playing?'■':'▶';f.classList.toggle('on',playing)}
+
+  $('prePlay').onclick=$('preFab').onclick=guard('preescucha',()=>playing?stop():play());
+  document.querySelectorAll('.fMotor').forEach(i=>i.onchange=guard('cargar motor',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await loadFile(f)}catch(x){if(!(x instanceof UserError))throw x;['motorMsg','preMsg'].forEach(k=>msg(k,'err',x.message))}}));
+  $('fPre').onchange=guard('audio de prueba',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await loadUser(f);saveOpt()}catch(x){if(!(x instanceof UserError))throw x;msg('preMsg','err',x.message)}});
+  $('preSrc').onchange=()=>{opt.src=$('preSrc').value;saveOpt();sync()};$('preDry').onchange=()=>sync();
+  $('preVol').oninput=()=>{opt.vol=+$('preVol').value;saveOpt();if(gain)gain.gain.setTargetAtTime(Math.pow(opt.vol/100,2),ctx.currentTime,.02)};
+  $('preIn').oninput=()=>{opt.inl=+$('preIn').value;$('preInV').textContent=(opt.inl>0?'+':'')+opt.inl+' dB';saveOpt();sync()};
+  $('btnMotorDel').onclick=guard('quitar motor',async()=>{if(!bytes||!confirm('¿Quitar el motor de este dispositivo?'))return;stop();killWorker();bytes=null;await dbDo('readwrite',s=>s.delete('motor'));state();msg('motorMsg','ok','Motor quitado.')});
+  for(const id of ['mods','chain','pVol','pShift','pInst'])for(const ev of ['input','change','click'])$(id).addEventListener(ev,()=>setTimeout(sync,0));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
+  $('preVol').value=opt.vol;$('preIn').value=opt.inl;$('preInV').textContent=(opt.inl>0?'+':'')+opt.inl+' dB';fillSrc();state();btn();
+  dbDo('readonly',s=>s.get('motor')).then(b=>{if(b&&!bytes){bytes=b;state()}}).catch(e=>console.warn('motor',e&&e.message));
+  return {play,stop,sync,loadFile,get playing(){return playing},get peak(){return peak},get ms(){return slow},get approx(){return approx},makeSrc,chainOf}})();
 </script>
 </body>
 </html>
