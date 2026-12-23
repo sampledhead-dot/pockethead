@@ -73,6 +73,8 @@ App web de la familia Sampled Head para crear presets del **Sonicake Pocket Mast
 - En el entorno de desarrollo las llamadas a Gemini solo se probaron con respuestas simuladas. El usuario confirmó en su iMac (Chrome, file://) que la clave y la conexión llegan a Google: el primer intento devolvió 503 por saturación.
 
 ## Historial
+- **26.12.88** (23-12-2026): botón **«Añadir los de dos amplis (bajo)»** en «Mis presets» (`PACK_TH`): la pedalera de dos caminos de Tus Hermanas en
+  cuatro presets, uno por camino, en afinación normal y dos semitonos abajo. Medidos con el motor del pedal; sin probar en el pedal.
 - **26.12.84.1** (22/12/2026): **bajo y guitarra reales dentro de la app** para la preescucha. Solo cambia PocketHead: la versión común de las demás sigue en 26.12.84.
   - `sonidos-1.js` (4,3 MB; notas en MP3 dentro de un script, para que funcione también abriendo el archivo sin servidor): guitarra Hofner Club (32 notas, Mi2–Si4, ecualizada
     para acercarse al brillo medido en una Telecaster directa), Jazz Bass con púa (30) y bajo de cuerda redonda (16). Todo CC0, de Karoryfer Samples. Se carga al primer ▶ y
