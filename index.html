@@ -246,6 +246,11 @@ footer{text-align:center;color:var(--dim);font-size:12px;padding:18px}
     <div id="claudeMsg"></div>
   </div>
   <div class="card">
+    <h2>Google Drive</h2>
+    <p class="dim" id="gdInfo">Tu biblioteca de presets, la misma en el móvil y en el ordenador. Tus claves de IA no se suben.</p>
+    <div class="btns"><button class="b p" id="btnDrive">Guardar en Google Drive…</button></div>
+  </div>
+  <div class="card">
     <h2>Copia de tus ajustes (para no volver a poner la clave)</h2>
     <p class="dim">En la web y en las apps instaladas (Windows, Mac, Android, o instalada desde el navegador) la clave se queda guardada aunque PocketHead se actualice. Solo se pierde si la abres en otro navegador, en otro dispositivo o desde un archivo .html nuevo. Para esos casos guarda aquí una copia (clave, modelo, afinaciones y nombres de altavoces) y cárgala donde haga falta. Guárdala en un sitio privado: lleva tu clave.</p>
     <div class="btns"><button class="b p" id="btnCfgExp">Guardar copia de ajustes (.json)</button>
@@ -285,7 +290,7 @@ const CATALOG=[{"t":0,"id":27,"n":"Gate","p":[["THRE",0,0.0,100.0,50.0]]},{"t":0
 </script>
 <script>
 'use strict';
-const VERSION='v26.12.93';
+const VERSION='v26.12.94';
 document.getElementById('ver').textContent=VERSION;
 
 /* ===================== Registro y errores ===================== */
@@ -1006,6 +1011,12 @@ document.getElementById('btnInstall').onclick=async()=>{if(!installEv)return;ins
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>step('service worker registrado')).catch(e=>console.warn('Sin service worker:',e.message))}
 window.PH_AUDIO={analyzeAudio,segment,wavB64,analysisText,setAudioSource};
 window.PH={buildPrst,parsePrst,normalize,applyShift,compareTuning,systemPrompt,TUNINGS,switchInst,guessInst};
+</script>
+<script src="sh-cloud.js"></script>
+<script>
+/* Google Drive (sh-cloud.js, común a todas las apps): la biblioteca de presets */
+if(window.SH&&SH.cloud){const b=document.getElementById('btnDrive'),up=()=>{b.textContent=SH.cloud.label()};b.onclick=()=>SH.cloud.sheet();SH.cloud.on(up);SH.cloud.start('pockethead');up()}
+else document.getElementById('btnDrive').onclick=()=>alert('No se ha podido cargar la parte de Google Drive. Vuelve a abrir la app con conexión.');
 </script>
 <script>
 /* ===================== Preescucha: oír el preset sin el pedal =====================
